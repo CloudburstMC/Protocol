@@ -88,17 +88,21 @@ public enum ContainerSlotType {
     /**
      * @since v2225
      */
-    RESERVED_CONTAINER_A,
+    DISC_PRESS_BLOCK_CONTAINER,
     /**
      * @since v2225
      */
-    RESERVED_CONTAINER_B,
+    DISC_PRESS_DYE_CONTAINER,
     /**
      * @since v2225
      */
-    RESERVED_CONTAINER_C,
+    DISC_PRESS_DISC_CONTAINER,
     /**
      * @since v2225
      */
-    RESERVED_CONTAINER_D,
+    DISC_PRESS_RESULT_PREVIEW_CONTAINER,
+    /**
+     * @since v2259
+     */
+    VIRTUAL_CONTAINER,
 }

@@ -325,4 +325,6 @@ public class EntityDataTypes {
      * @since v975
      */
     public static final EntityDataType<Float> NAMEPLATE_RENDER_DISTANCE_MAX = new EntityDataType<>(Float.class, "NAMEPLATE_RENDER_DISTANCE_MAX");
+    public static final EntityDataType<Byte> UNKNOWN_141 = new EntityDataType<>(Byte.class, "UNKNOWN_141");
+    public static final EntityDataType<Byte> UNKNOWN_142 = new EntityDataType<>(Byte.class, "UNKNOWN_142");
 }

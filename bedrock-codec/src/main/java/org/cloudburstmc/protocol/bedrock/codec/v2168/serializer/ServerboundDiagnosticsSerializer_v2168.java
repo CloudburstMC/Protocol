@@ -40,7 +40,7 @@ public class ServerboundDiagnosticsSerializer_v2168 extends ServerboundDiagnosti
                         helper.readString(buf),
                         buf.readLongLE(),
                         buf.readLongLE(),
-                        buf.readLongLE()));
+                        buf.readLongLE()), 100);
     }
 
     protected void writeSystemCategories(ByteBuf buffer, BedrockCodecHelper helper, List<SystemCategory> categories) {

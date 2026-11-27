@@ -46,7 +46,7 @@ public class CommandOutputSerializer_v291 implements BedrockPacketSerializer<Com
         boolean internal = buffer.readBoolean();
         String messageId = helper.readString(buffer);
         String[] parameters = helper.readArray(buffer, new String[0], helper::readString);
-        return new CommandOutputMessage(internal, messageId, parameters);
+        return new CommandOutputMessage(internal, messageId, parameters, null);
     }
 
     public void writeMessage(ByteBuf buffer, BedrockCodecHelper helper, CommandOutputMessage outputMessage) {

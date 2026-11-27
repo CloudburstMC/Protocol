@@ -2,12 +2,18 @@ package org.cloudburstmc.protocol.bedrock.data.command;
 
 import lombok.NonNull;
 import lombok.Value;
+import org.checkerframework.checker.nullness.qual.Nullable;
 
 @Value
 public class CommandOutputMessage {
-    private final boolean internal;
+    /**
+     * Successful
+     */
+    boolean internal;
     @NonNull
-    private final String messageId;
+    String messageId;
     @NonNull
-    private final String[] parameters;
+    String[] parameters;
+    @Nullable
+    String rawMessage;
 }

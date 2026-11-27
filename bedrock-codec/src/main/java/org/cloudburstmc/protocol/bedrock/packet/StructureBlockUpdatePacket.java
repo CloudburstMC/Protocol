@@ -18,6 +18,10 @@ public class StructureBlockUpdatePacket implements BedrockPacket {
      * @since v553
      */
     private boolean waterlogged;
+    /**
+     * @since v2259
+     */
+    private boolean keepStructureVoid;
 
     @Override
     public final PacketSignal handle(BedrockPacketHandler handler) {

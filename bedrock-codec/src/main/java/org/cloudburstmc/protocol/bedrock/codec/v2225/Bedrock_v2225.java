@@ -1,6 +1,7 @@
 package org.cloudburstmc.protocol.bedrock.codec.v2225;
 
 import org.cloudburstmc.protocol.bedrock.codec.BedrockCodec;
+import org.cloudburstmc.protocol.bedrock.codec.EntityDataTypeMap;
 import org.cloudburstmc.protocol.bedrock.codec.v2193.Bedrock_v2193;
 import org.cloudburstmc.protocol.bedrock.codec.v2225.serializer.*;
 import org.cloudburstmc.protocol.bedrock.codec.v291.serializer.LevelEventSerializer_v291;
@@ -9,6 +10,8 @@ import org.cloudburstmc.protocol.bedrock.data.LevelEventType;
 import org.cloudburstmc.protocol.bedrock.data.PacketRecipient;
 import org.cloudburstmc.protocol.bedrock.data.ParticleType;
 import org.cloudburstmc.protocol.bedrock.data.SoundEvent;
+import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataFormat;
+import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerSlotType;
 import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.action.ItemStackRequestActionType;
 import org.cloudburstmc.protocol.bedrock.packet.*;
@@ -19,10 +22,10 @@ public class Bedrock_v2225 extends Bedrock_v2193 {
 
     protected static final TypeMap<ContainerSlotType> CONTAINER_SLOT_TYPES = Bedrock_v2193.CONTAINER_SLOT_TYPES
             .toBuilder()
-            .insert(67, ContainerSlotType.RESERVED_CONTAINER_A)
-            .insert(68, ContainerSlotType.RESERVED_CONTAINER_B)
-            .insert(69, ContainerSlotType.RESERVED_CONTAINER_C)
-            .insert(70, ContainerSlotType.RESERVED_CONTAINER_D)
+            .insert(67, ContainerSlotType.DISC_PRESS_BLOCK_CONTAINER)
+            .insert(68, ContainerSlotType.DISC_PRESS_DYE_CONTAINER)
+            .insert(69, ContainerSlotType.DISC_PRESS_DISC_CONTAINER)
+            .insert(70, ContainerSlotType.DISC_PRESS_RESULT_PREVIEW_CONTAINER)
             .build();
 
     protected static final TypeMap<ItemStackRequestActionType> ITEM_STACK_REQUEST_TYPES = TypeMap.builder(ItemStackRequestActionType.class)
@@ -42,7 +45,7 @@ public class Bedrock_v2225 extends Bedrock_v2193 {
             .insert(13, ItemStackRequestActionType.CRAFT_RECIPE_OPTIONAL)
             .insert(14, ItemStackRequestActionType.CRAFT_REPAIR_AND_DISENCHANT)
             .insert(15, ItemStackRequestActionType.CRAFT_LOOM)
-            .insert(16, ItemStackRequestActionType.RESERVED) //new
+            .insert(16, ItemStackRequestActionType.CRAFT_DISC_PRESS) //new
             .insert(17, ItemStackRequestActionType.CRAFT_NON_IMPLEMENTED_DEPRECATED)
             .insert(18, ItemStackRequestActionType.CRAFT_RESULTS_DEPRECATED)
             .build();
@@ -61,6 +64,11 @@ public class Bedrock_v2225 extends Bedrock_v2193 {
             .insert(615, SoundEvent.UNDEFINED)
             .build();
 
+    protected static final EntityDataTypeMap ENTITY_DATA = Bedrock_v2193.ENTITY_DATA
+            .toBuilder()
+            .insert(EntityDataTypes.UNKNOWN_141, 141, EntityDataFormat.BYTE)
+            .build();
+
     public static final BedrockCodec CODEC = Bedrock_v2193.CODEC.toBuilder()
             .protocolVersion(2225)
             .minecraftVersion("1.26.60")
@@ -68,7 +76,10 @@ public class Bedrock_v2225 extends Bedrock_v2193 {
             .updateSerializer(AddEntityPacket.class, AddEntitySerializer_v2225.INSTANCE)
             .updateSerializer(AddPlayerPacket.class, AddPlayerSerializer_v2225.INSTANCE)
             .updateSerializer(AnimatePacket.class, AnimateSerializer_v2225.INSTANCE)
+            .updateSerializer(CameraPresetsPacket.class, CameraPresetsSerializer_v2225.INSTANCE)
+            .updateSerializer(CameraSplinePacket.class, CameraSplineSerializer_v2225.INSTANCE) // which version this changed in?
             .updateSerializer(ClientboundAttributeLayerSyncPacket.class, ClientboundAttributeLayerSyncSerializer_v2225.INSTANCE)
+            .updateSerializer(ClientboundDebugRendererPacket.class, ClientboundDebugRendererSerializer_v2225.INSTANCE) // which version this changed in?
             .updateSerializer(ClientboundUpdateSoundDataPacket.class, ClientboundUpdateSoundDataSerializer_v2225.INSTANCE)
             .updateSerializer(DimensionDataPacket.class, DimensionDataSerializer_v2225.INSTANCE)
             .updateSerializer(InventoryTransactionPacket.class, InventoryTransactionSerializer_v2225.INSTANCE)

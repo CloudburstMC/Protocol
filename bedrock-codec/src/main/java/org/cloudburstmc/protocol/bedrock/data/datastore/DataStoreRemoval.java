@@ -5,6 +5,9 @@ import lombok.Data;
 @Data
 public class DataStoreRemoval implements DataStoreAction {
 
+    /**
+     * Variable Name
+     */
     private String dataStoreName;
 
     @Override

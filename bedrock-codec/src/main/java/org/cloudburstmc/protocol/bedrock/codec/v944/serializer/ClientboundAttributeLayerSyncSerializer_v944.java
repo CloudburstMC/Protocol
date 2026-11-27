@@ -193,9 +193,9 @@ public class ClientboundAttributeLayerSyncSerializer_v944 implements BedrockPack
         return new EnvironmentAttributeData(name, from, attribute, to, currentTicks, totalTicks, easing, null, 0, false, null, null);
     }
 
-    private static final List<String> BOOL_OPERATIONS = Arrays.asList("override", "alpha_blend", "and", "nand", "or", "nor", "xor", "xnor");
-    private static final List<String> FLOAT_OPERATIONS = Arrays.asList("override", "alpha_blend", "add", "subtract", "multiply", "minimum", "maximum");
-    private static final List<String> COLOR_OPERATIONS = Arrays.asList("override", "alpha_blend", "add", "subtract", "multiply");
+    protected static final List<String> BOOL_OPERATIONS = Arrays.asList("override", "alpha_blend", "and", "nand", "or", "nor", "xor", "xnor");
+    protected static final List<String> FLOAT_OPERATIONS = Arrays.asList("override", "alpha_blend", "add", "subtract", "multiply", "minimum", "maximum");
+    protected static final List<String> COLOR_OPERATIONS = Arrays.asList("override", "alpha_blend", "add", "subtract", "multiply");
 
     protected void writeAttributeData(ByteBuf buf, BedrockCodecHelper helper, AttributeData data) {
         if (data instanceof BoolAttributeData) {
@@ -244,7 +244,7 @@ public class ClientboundAttributeLayerSyncSerializer_v944 implements BedrockPack
         throw new IllegalArgumentException("Unknown AttributeData type: " + type);
     }
 
-    private void writeColor255(ByteBuf buf, BedrockCodecHelper helper, ColorAttributeData.Color255RGBA c) {
+    protected void writeColor255(ByteBuf buf, BedrockCodecHelper helper, ColorAttributeData.Color255RGBA c) {
         if (c instanceof ColorAttributeData.StringColor) {
             VarInts.writeUnsignedInt(buf, 0);
             helper.writeString(buf, ((ColorAttributeData.StringColor) c).getValue());
@@ -259,7 +259,7 @@ public class ClientboundAttributeLayerSyncSerializer_v944 implements BedrockPack
         }
     }
 
-    private ColorAttributeData.Color255RGBA readColor255(ByteBuf buf, BedrockCodecHelper helper) {
+    protected ColorAttributeData.Color255RGBA readColor255(ByteBuf buf, BedrockCodecHelper helper) {
         int type = VarInts.readUnsignedInt(buf);
         switch (type) {
             case 0:

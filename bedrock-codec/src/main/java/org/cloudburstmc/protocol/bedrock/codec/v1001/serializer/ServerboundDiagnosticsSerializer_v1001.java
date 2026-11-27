@@ -33,6 +33,6 @@ public class ServerboundDiagnosticsSerializer_v1001 extends ServerboundDiagnosti
                         helper.readString(buf),
                         buf.readLongLE(),
                         buf.readLongLE(),
-                        buf.readLongLE()));
+                        buf.readLongLE()), 100);
     }
 }

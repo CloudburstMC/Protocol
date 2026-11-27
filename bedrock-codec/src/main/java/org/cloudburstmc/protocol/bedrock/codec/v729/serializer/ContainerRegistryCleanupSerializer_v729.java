@@ -18,6 +18,6 @@ public class ContainerRegistryCleanupSerializer_v729 implements BedrockPacketSer
 
     @Override
     public void deserialize(ByteBuf buffer, BedrockCodecHelper helper, ContainerRegistryCleanupPacket packet) {
-        helper.readArray(buffer, packet.getContainers(), helper::readFullContainerName);
+        helper.readArray(buffer, packet.getContainers(), helper::readFullContainerName, 1000);
     }
 }

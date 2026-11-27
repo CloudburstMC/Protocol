@@ -24,6 +24,10 @@ public class CommandBlockUpdatePacket implements BedrockPacket {
     private boolean outputTracked;
     private long tickDelay;
     private boolean executingOnFirstTick;
+    /**
+     * @since v2259
+     */
+    private boolean lastOutputIsRawMessage;
 
     @Override
     public final PacketSignal handle(BedrockPacketHandler handler) {

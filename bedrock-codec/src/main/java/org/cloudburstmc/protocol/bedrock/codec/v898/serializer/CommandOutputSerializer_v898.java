@@ -41,7 +41,7 @@ public class CommandOutputSerializer_v898 extends CommandOutputSerializer_v291 {
         String messageId = helper.readString(buffer);
         boolean internal = buffer.readBoolean();
         String[] parameters = helper.readArray(buffer, new String[0], helper::readString);
-        return new CommandOutputMessage(internal, messageId, parameters);
+        return new CommandOutputMessage(internal, messageId, parameters, null);
     }
 
     @Override

@@ -25,6 +25,6 @@ public class ServerboundDiagnosticsSerializer_v924 extends ServerboundDiagnostic
         super.deserialize(buffer, helper, packet);
 
         helper.readArray(buffer, packet.getMemoryCategoryValues(), (buf, h) ->
-                new MemoryCategoryCounter(MemoryCategoryCounter.Category.values()[buf.readUnsignedByte()], buffer.readLongLE()));
+                new MemoryCategoryCounter(MemoryCategoryCounter.Category.values()[buf.readUnsignedByte()], buffer.readLongLE()), 111);
     }
 }

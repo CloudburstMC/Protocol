@@ -37,6 +37,10 @@ public class NetworkSettingsPacket implements BedrockPacket {
      * @since v554
      */
     private float clientThrottleScalar;
+    /**
+     * @since v2259
+     */
+    private SctpRecoveryProfile sctpRecoveryProfile = SctpRecoveryProfile.DEFAULT;
 
     @Override
     public PacketSignal handle(BedrockPacketHandler handler) {
@@ -55,5 +59,8 @@ public class NetworkSettingsPacket implements BedrockPacket {
             throw new AssertionError(e);
         }
     }
-}
 
+    public enum SctpRecoveryProfile {
+        DEFAULT, FAST, BALANCED
+    }
+}

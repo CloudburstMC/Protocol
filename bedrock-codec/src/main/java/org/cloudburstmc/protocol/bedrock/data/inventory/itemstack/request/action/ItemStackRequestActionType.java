@@ -28,7 +28,7 @@ public enum ItemStackRequestActionType {
     /**
      * @since 2223
      */
-    RESERVED,
+    CRAFT_DISC_PRESS,
     CRAFT_NON_IMPLEMENTED_DEPRECATED,
     CRAFT_RESULTS_DEPRECATED,
 }

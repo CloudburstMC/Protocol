@@ -6,9 +6,12 @@ import lombok.EqualsAndHashCode;
 import lombok.ToString;
 import lombok.Value;
 import org.cloudburstmc.protocol.bedrock.data.ExperimentData;
+import org.cloudburstmc.protocol.bedrock.data.editor.EditorPackType;
 import org.cloudburstmc.protocol.common.PacketSignal;
 
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 @Data
 @EqualsAndHashCode(doNotUseGetters = true)
@@ -22,9 +25,13 @@ public class ResourcePackStackPacket implements BedrockPacket {
     private boolean experimentsPreviouslyToggled;
     /**
      * @since v671
+     * @deprecated since v2259
      */
     private boolean hasEditorPacks;
-
+    /**
+     * @since v2259
+     */
+    private final Set<EditorPackType> editorPackTypes = EnumSet.noneOf(EditorPackType.class);
 
     @Override
     public final PacketSignal handle(BedrockPacketHandler handler) {

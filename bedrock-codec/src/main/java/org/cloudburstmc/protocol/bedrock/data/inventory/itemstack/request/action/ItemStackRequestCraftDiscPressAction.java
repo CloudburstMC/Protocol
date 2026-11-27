@@ -3,13 +3,13 @@ package org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.actio
 import lombok.Value;
 
 @Value
-public class CraftReservedAction implements ItemStackRequestAction {
+public class ItemStackRequestCraftDiscPressAction implements ItemStackRequestAction {
 
-    String reservedId;
+    String trackSoundEventId;
     int numCrafts;
 
     @Override
     public ItemStackRequestActionType getType() {
-        return ItemStackRequestActionType.RESERVED;
+        return ItemStackRequestActionType.CRAFT_DISC_PRESS;
     }
 }

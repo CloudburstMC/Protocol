@@ -7,6 +7,7 @@ import org.cloudburstmc.protocol.bedrock.data.PacketCompressionAlgorithm;
 import org.cloudburstmc.protocol.bedrock.packet.NetworkSettingsPacket;
 
 public class NetworkSettingsSerializer_v554 extends NetworkSettingsSerializer_v388 {
+    public static final NetworkSettingsSerializer_v554 INSTANCE = new NetworkSettingsSerializer_v554();
     protected static final PacketCompressionAlgorithm[] ALGORITHMS = PacketCompressionAlgorithm.values();
 
     @Override

@@ -23,6 +23,10 @@ public class TextPacket implements BedrockPacket {
      * @since v685
      */
     private CharSequence filteredMessage = "";
+    /**
+     * @since v2259
+     */
+    private boolean queue;
 
     @Override
     public final PacketSignal handle(BedrockPacketHandler handler) {

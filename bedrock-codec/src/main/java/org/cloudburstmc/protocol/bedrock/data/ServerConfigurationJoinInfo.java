@@ -12,4 +12,9 @@ public class ServerConfigurationJoinInfo {
     ClientStoreEntrypointConfiguration clientStoreEntrypointConfiguration;
     @Nullable
     PresenceConfiguration presenceConfiguration;
+    /**
+     * @since v2259
+     */
+    @Nullable
+    ManagedChatJoinInfo managedChatJoinInfo;
 }

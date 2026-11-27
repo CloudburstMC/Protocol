@@ -21,6 +21,6 @@ public class EmoteListSerializer_v407 implements BedrockPacketSerializer<EmoteLi
     @Override
     public void deserialize(ByteBuf buffer, BedrockCodecHelper helper, EmoteListPacket packet) {
         packet.setRuntimeEntityId(VarInts.readUnsignedLong(buffer));
-        helper.readArray(buffer, packet.getPieceIds(), helper::readUuid);
+        helper.readArray(buffer, packet.getPieceIds(), helper::readUuid, 6);
     }
 }

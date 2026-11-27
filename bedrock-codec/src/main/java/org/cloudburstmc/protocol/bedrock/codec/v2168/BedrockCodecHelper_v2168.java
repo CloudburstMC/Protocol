@@ -543,9 +543,9 @@ public class BedrockCodecHelper_v2168 extends BedrockCodecHelper_v975 {
                 this.writeArray(byteBuf, ((CraftResultsDeprecatedAction) action).getResultItems(), this::writeItemStackRequestNetworkItemInstanceDescriptor);
                 byteBuf.writeByte(((CraftResultsDeprecatedAction) action).getTimesCrafted());
                 break;
-            case RESERVED:
-                writeString(byteBuf, ((CraftReservedAction) action).getReservedId());
-                byteBuf.writeByte(((CraftReservedAction) action).getNumCrafts());
+            case CRAFT_DISC_PRESS:
+                writeString(byteBuf, ((ItemStackRequestCraftDiscPressAction) action).getTrackSoundEventId());
+                byteBuf.writeByte(((ItemStackRequestCraftDiscPressAction) action).getNumCrafts());
                 break;
             default:
                 throw new IllegalArgumentException("got " + action.getType());
@@ -639,8 +639,8 @@ public class BedrockCodecHelper_v2168 extends BedrockCodecHelper_v975 {
                                 this.getEncodingSettings().maxCraftResults()),
                         byteBuf.readUnsignedByte()
                 );
-            case RESERVED:
-                return new CraftReservedAction(
+            case CRAFT_DISC_PRESS:
+                return new ItemStackRequestCraftDiscPressAction(
                         readString(byteBuf),
                         byteBuf.readUnsignedByte()
                 );
