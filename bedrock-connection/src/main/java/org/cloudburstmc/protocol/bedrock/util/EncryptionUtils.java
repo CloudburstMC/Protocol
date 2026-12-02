@@ -41,6 +41,7 @@ import java.security.spec.ECGenParameterSpec;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 @UtilityClass
 public class EncryptionUtils {
@@ -57,21 +58,24 @@ public class EncryptionUtils {
 
     private static final String DISCOVERY_ENDPOINT =
             "https://client.discovery.minecraft-services.net/api/v1.0/discovery/MinecraftPE/builds/1.0.0.0";
-    private static final JSONParser JSON_PARSER = new JSONParser();
+    private static final String MOJANG_AUDIENCE = "api://auth-minecraft-services/multiplayer";
+    private static final int HTTP_TIMEOUT_MILLIS = 5000;
+    /**
+     * Minimum time between two automatic attempts to load the Minecraft services auth configuration
+     * after a failure, so that a burst of logins during an outage does not turn into a burst of requests.
+     */
+    private static final long MOJANG_AUTH_RETRY_COOLDOWN_NANOS = TimeUnit.SECONDS.toNanos(10);
 
-    private static final Map<String, Object> DISCOVERY_DATA = getDiscoveryData();
-    private static final Map<String, Object> OPENID_CONFIGURATION = getOpenIdConfiguration();
-    private static final String JWKS_URL = getJwksUrl();
-    private static final String ISSUER = getIssuer();
-    private static final HttpsJwks JWKS = new HttpsJwks(JWKS_URL);
-    private static final HttpsJwksVerificationKeyResolver RESOLVER = new HttpsJwksVerificationKeyResolver(JWKS);
-    private static final JwtConsumer MOJANG_CONSUMER = new JwtConsumerBuilder()
-            .setVerificationKeyResolver(RESOLVER)
-            .setRequireExpirationTime()
-            .setRequireSubject()
-            .setExpectedAudience(true, "api://auth-minecraft-services/multiplayer")
-            .setExpectedIssuer(ISSUER)
-            .build();
+    /*
+     * The Minecraft services auth configuration (discovery data, OpenID configuration, JWKS) is resolved
+     * lazily and cached only once it has been loaded successfully. Resolving it in static initializers
+     * would make a single transient network failure leave this class permanently unusable
+     * (NoClassDefFoundError: Could not initialize class EncryptionUtils) until the process restarts.
+     */
+    private static final Object MOJANG_AUTH_LOCK = new Object();
+    private static volatile JwtConsumer mojangConsumer;
+    private static IOException lastMojangAuthFailure;
+    private static long lastMojangAuthFailureNanos;
 
     private static final JwtConsumer OFFLINE_CONSUMER = new JwtConsumerBuilder()
             .setSkipAllValidators()
@@ -95,97 +99,127 @@ public class EncryptionUtils {
         }
     }
 
-    private static Map<String, Object> getDiscoveryData() {
-        try {
-            URL url = new URL(DISCOVERY_ENDPOINT);
-            HttpsURLConnection connection = (HttpsURLConnection) url.openConnection();
-            connection.setRequestMethod("GET");
-            connection.setRequestProperty("Accept", "application/json");
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(5000);
-            connection.connect();
-            if (connection.getResponseCode() != 200) {
-                throw new IOException("Failed to fetch discovery data: " + connection.getResponseMessage());
-            }
-            try(InputStream stream = connection.getInputStream();
-                InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
-                //noinspection unchecked
-                return (Map<String, Object>) JSON_PARSER.parse(reader);
-            }
-        } catch (ParseException | IOException e) {
-            throw new AssertionError("Unable to fetch discovery data from " + DISCOVERY_ENDPOINT, e);
+    /**
+     * Loads the Minecraft services auth configuration (discovery data, OpenID configuration and JWKS location)
+     * used to validate {@link AuthType#FULL} and {@link AuthType#GUEST} login tokens.
+     * <p>
+     * Calling this is optional: the configuration is otherwise loaded on the first token validation. Servers
+     * can call it at startup, with their own retry policy, to fail early when the Minecraft services are
+     * unreachable. A successful load is cached for the lifetime of the process; a failed one is not, so a
+     * later call or login tries again.
+     *
+     * @throws IOException if the configuration could not be fetched or is malformed
+     */
+    public static void loadMojangAuth() throws IOException {
+        getMojangConsumer(true);
+    }
+
+    /**
+     * @return whether the Minecraft services auth configuration has been loaded successfully
+     */
+    public static boolean isMojangAuthLoaded() {
+        return mojangConsumer != null;
+    }
+
+    private static JwtConsumer getMojangConsumer(boolean ignoreCooldown) throws IOException {
+        JwtConsumer consumer = mojangConsumer;
+        if (consumer != null) {
+            return consumer;
         }
+        synchronized (MOJANG_AUTH_LOCK) {
+            consumer = mojangConsumer;
+            if (consumer != null) {
+                return consumer;
+            }
+            if (!ignoreCooldown && lastMojangAuthFailure != null
+                    && System.nanoTime() - lastMojangAuthFailureNanos < MOJANG_AUTH_RETRY_COOLDOWN_NANOS) {
+                throw new IOException("Minecraft services auth configuration is unavailable, the last attempt failed recently",
+                        lastMojangAuthFailure);
+            }
+            try {
+                consumer = createMojangConsumer();
+            } catch (IOException e) {
+                lastMojangAuthFailure = e;
+                lastMojangAuthFailureNanos = System.nanoTime();
+                throw e;
+            }
+            lastMojangAuthFailure = null;
+            mojangConsumer = consumer;
+            return consumer;
+        }
+    }
+
+    private static JwtConsumer createMojangConsumer() throws IOException {
+        Map<String, Object> discoveryData = fetchJson(DISCOVERY_ENDPOINT, "discovery data");
+        String serviceUri = getServiceUri(discoveryData);
+
+        Map<String, Object> openIdConfiguration =
+                fetchJson(serviceUri + "/.well-known/openid-configuration", "OpenID configuration");
+        String jwksUrl = getRequiredString(openIdConfiguration, "jwks_uri", "OpenID configuration");
+        String issuer = getRequiredString(openIdConfiguration, "issuer", "OpenID configuration");
+
+        HttpsJwks jwks = new HttpsJwks(jwksUrl);
+        return new JwtConsumerBuilder()
+                .setVerificationKeyResolver(new HttpsJwksVerificationKeyResolver(jwks))
+                .setRequireExpirationTime()
+                .setRequireSubject()
+                .setExpectedAudience(true, MOJANG_AUDIENCE)
+                .setExpectedIssuer(issuer)
+                .build();
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> getAuthEnvironment() {
-        Map<String, Object> result = (Map<String, Object>) DISCOVERY_DATA.get("result");
-
-        if (result == null) {
-            throw new AssertionError("Discovery data does not contain 'result' key" + DISCOVERY_DATA);
-        }
-        Map<String, Object> environments = (Map<String, Object>) result.get("serviceEnvironments");
-        if (environments == null) {
-            throw new AssertionError("Discovery data does not contain 'serviceEnvironments' key" + result);
-        }
-        Map<String, Object> authEnv = (Map<String, Object>) environments.get("auth");
-        if (authEnv == null) {
-            throw new AssertionError("Discovery data does not contain 'auth' environment" + environments);
-        }
-        Map<String, Object> prodEnv = (Map<String, Object>) authEnv.get("prod");
-        if (prodEnv == null) {
-            throw new AssertionError("Discovery data does not contain 'prod' environment" + authEnv);
-        }
-        return prodEnv;
-    }
-
-    private static String getServiceUri() {
-        String issuer = (String) getAuthEnvironment().get("serviceUri");
-        if (issuer == null) {
-            throw new AssertionError("Discovery data does not contain 'issuer' key in 'prod' environment");
-        }
-        return issuer;
-    }
-
-    private static Map<String, Object> getOpenIdConfiguration() {
-        String serviceUri = getServiceUri();
-
-        String openIdConfigUrl = serviceUri + "/.well-known/openid-configuration";
+    private static Map<String, Object> fetchJson(String endpoint, String description) throws IOException {
         try {
-            URL url = new URL(openIdConfigUrl);
+            URL url = new URL(endpoint);
             HttpsURLConnection connection = (HttpsURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
             connection.setRequestProperty("Accept", "application/json");
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(5000);
+            connection.setConnectTimeout(HTTP_TIMEOUT_MILLIS);
+            connection.setReadTimeout(HTTP_TIMEOUT_MILLIS);
             connection.connect();
-            if (connection.getResponseCode() != 200) {
-                throw new IOException("Failed to fetch OpenID configuration: " + connection.getResponseMessage());
+            int responseCode = connection.getResponseCode();
+            if (responseCode != 200) {
+                throw new IOException("Unexpected response: " + responseCode + " " + connection.getResponseMessage());
             }
+            Object parsed;
             try (InputStream stream = connection.getInputStream();
                  InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
-                //noinspection unchecked
-                return (Map<String, Object>) JSON_PARSER.parse(reader);
+                parsed = new JSONParser().parse(reader);
             }
+            if (!(parsed instanceof Map)) {
+                throw new IOException("Response is not a JSON object");
+            }
+            return (Map<String, Object>) parsed;
         } catch (ParseException | IOException e) {
-            throw new AssertionError("Unable to fetch OpenID configuration from " + openIdConfigUrl, e);
+            throw new IOException("Unable to fetch " + description + " from " + endpoint, e);
         }
     }
 
-    private static String getJwksUrl() {
-        String jwksUrl = (String) OPENID_CONFIGURATION.get("jwks_uri");
-        if (jwksUrl == null || jwksUrl.isEmpty()) {
-            throw new AssertionError("OpenID configuration does not contain 'jwks_uri' key: " + OPENID_CONFIGURATION);
-        }
-        return jwksUrl;
+    // Package-private for tests
+    static String getServiceUri(Map<String, Object> discoveryData) throws IOException {
+        Map<String, Object> result = getRequiredMap(discoveryData, "result", "Discovery data");
+        Map<String, Object> environments = getRequiredMap(result, "serviceEnvironments", "Discovery data 'result'");
+        Map<String, Object> authEnv = getRequiredMap(environments, "auth", "Discovery data 'serviceEnvironments'");
+        Map<String, Object> prodEnv = getRequiredMap(authEnv, "prod", "Discovery data 'auth' environment");
+        return getRequiredString(prodEnv, "serviceUri", "Discovery data 'prod' environment");
     }
 
-    private static String getIssuer() {
-        String issuer = (String) OPENID_CONFIGURATION.get("issuer");
-        if (issuer == null || issuer.isEmpty()) {
-            throw new AssertionError("OpenID configuration does not contain 'issuer' key: " + OPENID_CONFIGURATION);
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> getRequiredMap(Map<String, Object> map, String key, String description) throws IOException {
+        Object value = map.get(key);
+        if (!(value instanceof Map)) {
+            throw new IOException(description + " does not contain '" + key + "' object: " + map);
         }
-        return issuer;
+        return (Map<String, Object>) value;
+    }
+
+    private static String getRequiredString(Map<String, Object> map, String key, String description) throws IOException {
+        Object value = map.get(key);
+        if (!(value instanceof String) || ((String) value).isEmpty()) {
+            throw new IOException(description + " does not contain '" + key + "' key: " + map);
+        }
+        return (String) value;
     }
 
     /**
@@ -307,7 +341,13 @@ public class EncryptionUtils {
 
     public static ChainValidationResult validateToken(AuthType type, String token) throws InvalidJwtException, JoseException {
         if (type == AuthType.FULL || type == AuthType.GUEST) {
-            JwtContext context = MOJANG_CONSUMER.process(token);
+            JwtConsumer consumer;
+            try {
+                consumer = getMojangConsumer(false);
+            } catch (IOException e) {
+                throw new JoseException("Unable to load the Minecraft services auth configuration", e);
+            }
+            JwtContext context = consumer.process(token);
             return new ChainValidationResult(true, context);
         } else if (type == AuthType.SELF_SIGNED) {
             JwtContext context = OFFLINE_CONSUMER.process(token);
