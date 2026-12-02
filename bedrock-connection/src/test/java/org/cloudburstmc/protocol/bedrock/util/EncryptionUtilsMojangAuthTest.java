@@ -5,6 +5,8 @@ import org.jose4j.lang.JoseException;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,6 +36,26 @@ public class EncryptionUtilsMojangAuthTest {
             restore("https.proxyHost", previousHost);
             restore("https.proxyPort", previousPort);
         }
+    }
+
+    @Test
+    public void malformedDiscoveryDataIsReportedAsIOException() throws IOException {
+        Map<String, Object> prod = new HashMap<>();
+        prod.put("serviceUri", "https://example.invalid");
+        Map<String, Object> discoveryData = nest(nest(nest(prod, "prod"), "auth"), "serviceEnvironments");
+        Map<String, Object> wrapped = nest(discoveryData, "result");
+        assertEquals("https://example.invalid", EncryptionUtils.getServiceUri(wrapped));
+
+        Map<String, Object> notAnObject = new HashMap<>();
+        notAnObject.put("result", "not an object");
+        assertThrows(IOException.class, () -> EncryptionUtils.getServiceUri(notAnObject));
+        assertThrows(IOException.class, () -> EncryptionUtils.getServiceUri(new HashMap<>()));
+    }
+
+    private static Map<String, Object> nest(Map<String, Object> value, String key) {
+        Map<String, Object> map = new HashMap<>();
+        map.put(key, value);
+        return map;
     }
 
     private static void restore(String key, String value) {

@@ -168,6 +168,7 @@ public class EncryptionUtils {
                 .build();
     }
 
+    @SuppressWarnings("unchecked")
     private static Map<String, Object> fetchJson(String endpoint, String description) throws IOException {
         try {
             URL url = new URL(endpoint);
@@ -189,32 +190,28 @@ public class EncryptionUtils {
             if (!(parsed instanceof Map)) {
                 throw new IOException("Response is not a JSON object");
             }
-            //noinspection unchecked
             return (Map<String, Object>) parsed;
         } catch (ParseException | IOException e) {
             throw new IOException("Unable to fetch " + description + " from " + endpoint, e);
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static String getServiceUri(Map<String, Object> discoveryData) throws IOException {
-        Map<String, Object> result = (Map<String, Object>) discoveryData.get("result");
-        if (result == null) {
-            throw new IOException("Discovery data does not contain 'result' key: " + discoveryData);
-        }
-        Map<String, Object> environments = (Map<String, Object>) result.get("serviceEnvironments");
-        if (environments == null) {
-            throw new IOException("Discovery data does not contain 'serviceEnvironments' key: " + result);
-        }
-        Map<String, Object> authEnv = (Map<String, Object>) environments.get("auth");
-        if (authEnv == null) {
-            throw new IOException("Discovery data does not contain 'auth' environment: " + environments);
-        }
-        Map<String, Object> prodEnv = (Map<String, Object>) authEnv.get("prod");
-        if (prodEnv == null) {
-            throw new IOException("Discovery data does not contain 'prod' environment: " + authEnv);
-        }
+    // Package-private for tests
+    static String getServiceUri(Map<String, Object> discoveryData) throws IOException {
+        Map<String, Object> result = getRequiredMap(discoveryData, "result", "Discovery data");
+        Map<String, Object> environments = getRequiredMap(result, "serviceEnvironments", "Discovery data 'result'");
+        Map<String, Object> authEnv = getRequiredMap(environments, "auth", "Discovery data 'serviceEnvironments'");
+        Map<String, Object> prodEnv = getRequiredMap(authEnv, "prod", "Discovery data 'auth' environment");
         return getRequiredString(prodEnv, "serviceUri", "Discovery data 'prod' environment");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> getRequiredMap(Map<String, Object> map, String key, String description) throws IOException {
+        Object value = map.get(key);
+        if (!(value instanceof Map)) {
+            throw new IOException(description + " does not contain '" + key + "' object: " + map);
+        }
+        return (Map<String, Object>) value;
     }
 
     private static String getRequiredString(Map<String, Object> map, String key, String description) throws IOException {
