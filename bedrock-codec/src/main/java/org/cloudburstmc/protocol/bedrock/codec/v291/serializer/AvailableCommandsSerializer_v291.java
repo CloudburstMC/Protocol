@@ -1,6 +1,7 @@
 package org.cloudburstmc.protocol.bedrock.codec.v291.serializer;
 
 import io.netty.buffer.ByteBuf;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import io.netty.util.internal.logging.InternalLogger;
 import io.netty.util.internal.logging.InternalLoggerFactory;
 import lombok.RequiredArgsConstructor;
@@ -98,10 +99,11 @@ public class AvailableCommandsSerializer_v291 implements BedrockPacketSerializer
 
     @Override
     public void deserialize(ByteBuf buffer, BedrockCodecHelper helper, AvailableCommandsPacket packet) {
-        SequencedHashSet<String> enumValues = new SequencedHashSet<>();
-        SequencedHashSet<String> postFixes = new SequencedHashSet<>();
-        SequencedHashSet<CommandEnumData> enums = new SequencedHashSet<>();
-        SequencedHashSet<CommandEnumData> softEnums = new SequencedHashSet<>();
+        // Lists, not sets: the client resolves every index by position, even for a repeated value or enum
+        List<String> enumValues = new ObjectArrayList<>();
+        List<String> postFixes = new ObjectArrayList<>();
+        List<CommandEnumData> enums = new ObjectArrayList<>();
+        List<CommandEnumData> softEnums = new ObjectArrayList<>();
         Set<Consumer<List<CommandEnumData>>> softEnumParameters = new HashSet<>();
 
         helper.readArray(buffer, enumValues, helper::readString);
