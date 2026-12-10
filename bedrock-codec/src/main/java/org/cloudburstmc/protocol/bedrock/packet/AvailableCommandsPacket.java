@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
 import org.cloudburstmc.protocol.bedrock.data.command.CommandData;
+import org.cloudburstmc.protocol.bedrock.data.command.CommandEnumData;
 import org.cloudburstmc.protocol.common.PacketSignal;
 
 import java.util.List;
@@ -14,6 +15,13 @@ import java.util.List;
 @ToString(doNotUseGetters = true)
 public class AvailableCommandsPacket implements BedrockPacket {
     private final List<CommandData> commands = new ObjectArrayList<>();
+    /**
+     * Filled when decoding, in wire order, including entries no command references.
+     * Encoding writes these first, then whatever the commands add.
+     */
+    private final List<String> enumValues = new ObjectArrayList<>();
+    private final List<CommandEnumData> enums = new ObjectArrayList<>();
+    private final List<CommandEnumData> softEnums = new ObjectArrayList<>();
 
     @Override
     public final PacketSignal handle(BedrockPacketHandler handler) {

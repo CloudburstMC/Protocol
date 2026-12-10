@@ -19,6 +19,7 @@ import java.util.zip.GZIPInputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class AvailableCommandsSerializationTest {
 
@@ -73,11 +74,20 @@ public class AvailableCommandsSerializationTest {
     @Test
     void bdsPacketSurvivesReencoding() throws IOException {
         AvailableCommandsPacket packet = decode(bdsPacket());
-        CommandData execute = packet.getCommands().stream()
-                .filter(command -> command.getName().equals("execute"))
-                .findFirst().orElseThrow(AssertionError::new);
-        assertFalse(execute.getSubcommands().isEmpty(), "BDS chains /execute subcommands");
+        assertFalse(command(packet, "execute").getSubcommands().isEmpty(), "BDS chains /execute subcommands");
+        assertTrue(command(packet, "op").getFlags().contains(CommandData.Flag.ALLOWED_FOR_TEACHER));
 
-        assertEquals(packet.getCommands(), decode(encode(packet)).getCommands());
+        AvailableCommandsPacket again = decode(encode(packet));
+        assertEquals(packet.getCommands(), again.getCommands());
+        // BDS sends enums (like CommandName) and values that no command references
+        assertEquals(packet.getEnumValues(), again.getEnumValues());
+        assertEquals(packet.getEnums(), again.getEnums());
+        assertEquals(packet.getSoftEnums(), again.getSoftEnums());
+    }
+
+    private static CommandData command(AvailableCommandsPacket packet, String name) {
+        return packet.getCommands().stream()
+                .filter(command -> command.getName().equals(name))
+                .findFirst().orElseThrow(AssertionError::new);
     }
 }

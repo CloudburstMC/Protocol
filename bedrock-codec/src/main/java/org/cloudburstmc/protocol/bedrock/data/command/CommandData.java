@@ -51,6 +51,8 @@ public class CommandData {
         EXECUTE_DISALLOWED, // 32
         MESSAGE_TYPE, // 64
         NOT_CHEAT,// 128
-        ASYNC // 256
+        ASYNC, // 256
+        EDITOR, // 512
+        ALLOWED_FOR_TEACHER // 1024, BDS sets it on /op, /deop and /permission
     }
 }
