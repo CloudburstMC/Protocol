@@ -49,13 +49,7 @@ public class AvailableCommandsSerializer_v594 extends AvailableCommandsSerialize
 
                 subCommandData.add(subcommand);
                 for (ChainedSubCommandData.Value value : subcommand.getValues()) {
-                    if (!subCommandValues.contains(value.getFirst())) {
-                        subCommandValues.add(value.getFirst());
-                    }
-
-                    if (!subCommandValues.contains(value.getSecond())) {
-                        subCommandValues.add(value.getSecond());
-                    }
+                    subCommandValues.add(value.getValue());
                 }
             }
 
@@ -91,7 +85,7 @@ public class AvailableCommandsSerializer_v594 extends AvailableCommandsSerialize
         helper.writeArray(buffer, postFixes, helper::writeString);
 
         this.writeEnums(buffer, helper, enumValues, enums);
-        helper.writeArray(buffer, subCommandData, (buf, value) -> this.writeSubCommand(buffer, helper, subCommandValues, value));
+        helper.writeArray(buffer, subCommandData, (buf, value) -> this.writeSubCommand(buffer, helper, subCommandValues, enums, value));
 
         helper.writeArray(buffer, packet.getCommands(), (buf, command) -> {
             this.writeCommand(buffer, helper, command, enums, softEnums, postFixes, subCommandData);
@@ -118,7 +112,7 @@ public class AvailableCommandsSerializer_v594 extends AvailableCommandsSerialize
 
         this.readEnums(buffer, helper, enumValues, enums);
 
-        helper.readArray(buffer, subCommandData, (buf, hel) -> this.readSubCommand(buf, hel, subCommandValues));
+        helper.readArray(buffer, subCommandData, (buf, hel) -> this.readSubCommand(buf, hel, subCommandValues, enums));
 
         helper.readArray(buffer, packet.getCommands(), (buf, aHelper) ->
                 this.readCommand(buf, aHelper, enums, postFixes, softEnumParameters, subCommandData));
@@ -185,28 +179,29 @@ public class AvailableCommandsSerializer_v594 extends AvailableCommandsSerialize
         return new CommandData(name, description, flags, permissions, aliases, subcommands, overloads);
     }
 
-    protected void writeSubCommand(ByteBuf buffer, BedrockCodecHelper helper, List<String> values, ChainedSubCommandData data) {
+    protected void writeSubCommand(ByteBuf buffer, BedrockCodecHelper helper, List<String> values, List<CommandEnumData> enums, ChainedSubCommandData data) {
         helper.writeString(buffer, data.getName());
         helper.writeArray(buffer, data.getValues(), (buf, val) -> {
-            int first = values.indexOf(val.getFirst());
-            checkArgument(first > -1, "Invalid enum value detected: %s", val.getFirst());
+            int first = values.indexOf(val.getValue());
+            checkArgument(first > -1, "Invalid enum value detected: %s", val.getValue());
 
-            int second = values.indexOf(val.getSecond());
-            checkArgument(second > -1, "Invalid enum value detected: %s", val.getSecond());
+            // The second index points into the enums, not the chained subcommand values
+            int second = enums.indexOf(val.getEnumData());
+            checkArgument(second > -1, "Invalid enum detected: %s", val.getEnumData());
 
             buf.writeShortLE(first);
             buf.writeShortLE(second);
         });
     }
 
-    protected ChainedSubCommandData readSubCommand(ByteBuf buffer, BedrockCodecHelper helper, List<String> values) {
+    protected ChainedSubCommandData readSubCommand(ByteBuf buffer, BedrockCodecHelper helper, List<String> values, List<CommandEnumData> enums) {
         String name = helper.readString(buffer);
         ChainedSubCommandData data = new ChainedSubCommandData(name);
 
         helper.readArray(buffer, data.getValues(), buf -> {
             int first = buf.readUnsignedShortLE();
             int second = buf.readUnsignedShortLE();
-            return new ChainedSubCommandData.Value(values.get(first), values.get(second));
+            return new ChainedSubCommandData.Value(values.get(first), enums.get(second));
         });
         return data;
     }

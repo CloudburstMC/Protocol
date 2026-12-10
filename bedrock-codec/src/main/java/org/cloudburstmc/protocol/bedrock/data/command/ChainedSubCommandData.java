@@ -10,9 +10,12 @@ public class ChainedSubCommandData {
     private final String name;
     private final List<Value> values = new ObjectArrayList<>();
 
+    /**
+     * A keyword (for example "as" in /execute) and the enum of the overload it continues with.
+     */
     @Data
     public static class Value {
-        private final String first;
-        private final String second;
+        private final String value;
+        private final CommandEnumData enumData;
     }
 }
