@@ -1,6 +1,7 @@
 package org.cloudburstmc.protocol.bedrock.codec.v291.serializer;
 
 import io.netty.buffer.ByteBuf;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import io.netty.util.internal.logging.InternalLogger;
 import io.netty.util.internal.logging.InternalLoggerFactory;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +50,11 @@ public class AvailableCommandsSerializer_v291 implements BedrockPacketSerializer
         SequencedHashSet<CommandEnumData> enums = new SequencedHashSet<>();
         SequencedHashSet<CommandEnumData> softEnums = new SequencedHashSet<>();
 
+        // A decoded packet's tables first, so enums and values no command references are kept
+        enumValues.addAll(packet.getEnumValues());
+        enums.addAll(packet.getEnums());
+        softEnums.addAll(packet.getSoftEnums());
+
         // Get all enum values
         for (CommandData data : packet.getCommands()) {
             if (data.getAliases() != null) {
@@ -75,6 +81,9 @@ public class AvailableCommandsSerializer_v291 implements BedrockPacketSerializer
                 }
             }
         }
+        for (CommandEnumData commandEnum : enums) {
+            enumValues.addAll(commandEnum.getValues().keySet());
+        }
 
         helper.writeArray(buffer, enumValues, helper::writeString);
         helper.writeArray(buffer, postFixes, helper::writeString);
@@ -90,10 +99,11 @@ public class AvailableCommandsSerializer_v291 implements BedrockPacketSerializer
 
     @Override
     public void deserialize(ByteBuf buffer, BedrockCodecHelper helper, AvailableCommandsPacket packet) {
-        SequencedHashSet<String> enumValues = new SequencedHashSet<>();
-        SequencedHashSet<String> postFixes = new SequencedHashSet<>();
-        SequencedHashSet<CommandEnumData> enums = new SequencedHashSet<>();
-        SequencedHashSet<CommandEnumData> softEnums = new SequencedHashSet<>();
+        // Lists, not sets: the client resolves every index by position, even for a repeated value or enum
+        List<String> enumValues = new ObjectArrayList<>();
+        List<String> postFixes = new ObjectArrayList<>();
+        List<CommandEnumData> enums = new ObjectArrayList<>();
+        List<CommandEnumData> softEnums = new ObjectArrayList<>();
         Set<Consumer<List<CommandEnumData>>> softEnumParameters = new HashSet<>();
 
         helper.readArray(buffer, enumValues, helper::readString);
@@ -107,6 +117,11 @@ public class AvailableCommandsSerializer_v291 implements BedrockPacketSerializer
         helper.readArray(buffer, softEnums, buf -> helper.readCommandEnum(buffer, true));
 
         softEnumParameters.forEach(consumer -> consumer.accept(softEnums));
+
+        // BDS also sends enums and values no command references; keep them so encoding again loses nothing
+        packet.getEnumValues().addAll(enumValues);
+        packet.getEnums().addAll(enums);
+        packet.getSoftEnums().addAll(softEnums);
     }
 
     protected void writeEnums(ByteBuf buffer, BedrockCodecHelper helper, List<String> values, List<CommandEnumData> enums) {
