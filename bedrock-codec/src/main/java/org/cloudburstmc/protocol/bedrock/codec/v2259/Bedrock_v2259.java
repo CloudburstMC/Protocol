@@ -19,13 +19,15 @@ public class Bedrock_v2259 extends Bedrock_v2225 {
 
     protected static final TypeMap<EntityFlag> ENTITY_FLAGS = Bedrock_v2225.ENTITY_FLAGS
             .toBuilder()
-            .insert(131, EntityFlag.TODO_NAME_HIDE_ARMOR)
+            .insert(131, EntityFlag.USING_OFFHAND_ITEM)
+            .insert(132, EntityFlag.HIDE_ARMOR)
             .build();
 
     protected static final EntityDataTypeMap ENTITY_DATA = Bedrock_v2225.ENTITY_DATA
             .toBuilder()
             .update(EntityDataTypes.FLAGS, new FlagTransformer(ENTITY_FLAGS, 0))
             .update(EntityDataTypes.FLAGS_2, new FlagTransformer(ENTITY_FLAGS, 1))
+            .update(EntityDataTypes.FLAGS_3, new FlagTransformer(ENTITY_FLAGS, 2))
             .insert(EntityDataTypes.UNKNOWN_142, 142, EntityDataFormat.BYTE)
             .build();
 

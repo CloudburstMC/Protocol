@@ -36,6 +36,7 @@ public class Bedrock_v2168 extends Bedrock_v1001 {
             .update(EntityDataTypes.AREA_EFFECT_CLOUD_PARTICLE, new TypeMapTransformer<>(PARTICLE_TYPES))
             .update(EntityDataTypes.FLAGS, new FlagTransformer(ENTITY_FLAGS, 0))
             .update(EntityDataTypes.FLAGS_2, new FlagTransformer(ENTITY_FLAGS, 1))
+            .update(EntityDataTypes.FLAGS_3, new FlagTransformer(ENTITY_FLAGS, 2))
             .remove(16)
             .insert(EntityDataTypes.DISPLAY_BLOCK_STATE, 16, EntityDataFormat.INT, new BlockDefinitionTransformer())
             .insert(EntityDataTypes.DISPLAY_FIREWORK, 16, EntityDataFormat.NBT)

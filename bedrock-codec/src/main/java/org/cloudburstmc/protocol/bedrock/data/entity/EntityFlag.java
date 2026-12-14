@@ -200,7 +200,16 @@ public enum EntityFlag {
      */
     NOT_PICKABLE_FROM_INSIDE,
     /**
+     * Set together with {@link #USING_ITEM} when the item being used is in the offhand.
+     * Other clients use it to animate the correct arm.
+     *
      * @since v2259
      */
-    TODO_NAME_HIDE_ARMOR,
+    USING_OFFHAND_ITEM,
+    /**
+     * Hides the player's armor, as toggled by {@link org.cloudburstmc.protocol.bedrock.packet.PlayerToggleArmorVisibilityRequestPacket}.
+     *
+     * @since v2259
+     */
+    HIDE_ARMOR,
 }

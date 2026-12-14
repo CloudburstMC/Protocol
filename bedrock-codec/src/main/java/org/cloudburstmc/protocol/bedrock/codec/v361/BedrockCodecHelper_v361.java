@@ -8,6 +8,7 @@ import org.cloudburstmc.protocol.bedrock.codec.v340.BedrockCodecHelper_v340;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataFormat;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataMap;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataType;
+import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes;
 import org.cloudburstmc.protocol.bedrock.data.structure.StructureAnimationMode;
 import org.cloudburstmc.protocol.bedrock.data.structure.StructureMirror;
 import org.cloudburstmc.protocol.bedrock.data.structure.StructureRotation;
@@ -98,6 +99,10 @@ public class BedrockCodecHelper_v361 extends BedrockCodecHelper_v340 {
 
         for (Map.Entry<EntityDataType<?>, Object> entry : entityDataMap.entrySet()) {
             EntityDataTypeMap.Definition<?> definition = this.entityData.fromType(entry.getKey());
+            if (definition == null && (entry.getKey() == EntityDataTypes.FLAGS_2 || entry.getKey() == EntityDataTypes.FLAGS_3)) {
+                // Flag groups this version doesn't have yet
+                continue;
+            }
 
             try {
                 Object value = ((EntityDataTransformer<?, Object>) definition.getTransformer())

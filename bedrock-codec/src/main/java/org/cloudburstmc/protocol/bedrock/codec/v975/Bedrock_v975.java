@@ -140,7 +140,7 @@ public class Bedrock_v975 extends Bedrock_v944 {
             .update(EntityDataTypes.AREA_EFFECT_CLOUD_PARTICLE, new TypeMapTransformer<>(PARTICLE_TYPES))
             .update(EntityDataTypes.FLAGS, new FlagTransformer(ENTITY_FLAGS, 0))
             .update(EntityDataTypes.FLAGS_2, new FlagTransformer(ENTITY_FLAGS, 1))
-            .insert(EntityDataTypes.RESERVED_139, 139, EntityDataFormat.LONG)
+            .insert(EntityDataTypes.FLAGS_3, 139, EntityDataFormat.LONG, new FlagTransformer(ENTITY_FLAGS, 2))
             .insert(EntityDataTypes.NAMEPLATE_RENDER_DISTANCE_MAX, 140, EntityDataFormat.FLOAT)
             .build();
 

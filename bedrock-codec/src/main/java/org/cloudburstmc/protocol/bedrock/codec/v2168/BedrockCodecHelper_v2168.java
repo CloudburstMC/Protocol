@@ -20,6 +20,7 @@ import org.cloudburstmc.protocol.bedrock.data.definitions.ItemDefinition;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataFormat;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataMap;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataType;
+import org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerSlotType;
 import org.cloudburstmc.protocol.bedrock.data.inventory.FullContainerName;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
@@ -132,6 +133,10 @@ public class BedrockCodecHelper_v2168 extends BedrockCodecHelper_v975 {
 
         for (Map.Entry<EntityDataType<?>, Object> entry : entityDataMap.entrySet()) {
             EntityDataTypeMap.Definition<?> definition = this.entityData.fromType(entry.getKey());
+            if (definition == null && (entry.getKey() == EntityDataTypes.FLAGS_2 || entry.getKey() == EntityDataTypes.FLAGS_3)) {
+                // Flag groups this version doesn't have yet
+                continue;
+            }
 
             try {
                 Object value = ((EntityDataTransformer<?, Object>) definition.getTransformer())

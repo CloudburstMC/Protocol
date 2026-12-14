@@ -311,6 +311,10 @@ public class BedrockCodecHelper_v291 extends BaseBedrockCodecHelper {
 
         for (Map.Entry<EntityDataType<?>, Object> entry : entityDataMap.entrySet()) {
             EntityDataTypeMap.Definition<?> definition = this.entityData.fromType(entry.getKey());
+            if (definition == null && (entry.getKey() == EntityDataTypes.FLAGS_2 || entry.getKey() == EntityDataTypes.FLAGS_3)) {
+                // Flag groups this version doesn't have yet
+                continue;
+            }
 
             try {
                 Object value = ((EntityDataTransformer<?, Object>) definition.getTransformer())

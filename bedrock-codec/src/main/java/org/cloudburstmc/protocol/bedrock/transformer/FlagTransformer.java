@@ -13,10 +13,11 @@ import java.util.EnumMap;
 /**
  * Transforms entity flags between their EnumMap representation and a packed long value.
  * <p>
- * Entity flags are split into multiple groups of 64 flags each (FLAGS, FLAGS_2).
+ * Entity flags are split into multiple groups of 64 flags each (FLAGS, FLAGS_2, FLAGS_3).
  * Each transformer instance handles one group, identified by its index:
  * - index 0 = FLAGS (flags 0-63)
  * - index 1 = FLAGS_2 (flags 64-127)
+ * - index 2 = FLAGS_3 (flags 128-191)
  * <p>
  */
 @RequiredArgsConstructor
@@ -26,7 +27,7 @@ public final class FlagTransformer implements EntityDataTransformer<Long, EnumMa
 
     private final TypeMap<EntityFlag> typeMap;
     /**
-     * The index of this flag group (0 for FLAGS, 1 for FLAGS_2)
+     * The index of this flag group (0 for FLAGS, 1 for FLAGS_2, 2 for FLAGS_3)
      */
     private final int index;
 

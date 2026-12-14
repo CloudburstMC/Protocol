@@ -318,9 +318,17 @@ public class EntityDataTypes {
     public static final EntityDataType<Vector3f> FIREWORK_DIRECTION = new EntityDataType<>(Vector3f.class, "FIREWORK_DIRECTION");
     public static final EntityDataType<Integer> UNKNOWN_HORSE_INT_25 = new EntityDataType<>(Integer.class, "UNKNOWN_HORSE_INT_25");
     /**
+     * Third group of entity flags (flags 128-191).
+     *
      * @since v975
      */
-    public static final EntityDataType<Long> RESERVED_139 = new EntityDataType<>(Long.class, "RESERVED_139");
+    public static final EntityDataType<EnumMap<EntityFlag, Boolean>> FLAGS_3 = new EntityDataType<EnumMap<EntityFlag, Boolean>>(EnumMap.class, "FLAGS_3") {
+        @Override
+        public boolean isInstance(Object value) {
+            return value instanceof EnumMap &&
+                    (((EnumMap<?, ?>) value).isEmpty() || ((Map<?, ?>) value).keySet().iterator().next() instanceof EntityFlag);
+        }
+    };
     /**
      * @since v975
      */

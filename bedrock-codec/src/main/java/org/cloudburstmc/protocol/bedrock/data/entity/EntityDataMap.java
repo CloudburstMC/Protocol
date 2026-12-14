@@ -7,6 +7,7 @@ import java.util.*;
 
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.FLAGS;
 import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.FLAGS_2;
+import static org.cloudburstmc.protocol.bedrock.data.entity.EntityDataTypes.FLAGS_3;
 import static org.cloudburstmc.protocol.common.util.Preconditions.checkArgument;
 import static org.cloudburstmc.protocol.common.util.Preconditions.checkNotNull;
 
@@ -27,6 +28,9 @@ public final class EntityDataMap implements Map<EntityDataType<?>, Object> {
         EnumMap<EntityFlag, Boolean> flags = get(FLAGS);
         if (flags == null) {
             flags = get(FLAGS_2);
+            if (flags == null) {
+                flags = get(FLAGS_3);
+            }
             if (flags == null) {
                 flags = new EnumMap<>(EntityFlag.class);
             }
@@ -67,6 +71,7 @@ public final class EntityDataMap implements Map<EntityDataType<?>, Object> {
         Objects.requireNonNull(flags, "flags");
         this.map.put(FLAGS, flags);
         this.map.put(FLAGS_2, flags);
+        this.map.put(FLAGS_3, flags);
         return flags;
     }
 
@@ -126,7 +131,7 @@ public final class EntityDataMap implements Map<EntityDataType<?>, Object> {
         checkNotNull(key, "type");
         checkNotNull(value, "value was null for %s", key);
         checkArgument(key.isInstance(value), "value with type %s is not an instance of %s", value.getClass(), key);
-        if (key == FLAGS || key == FLAGS_2) {
+        if (key == FLAGS || key == FLAGS_2 || key == FLAGS_3) {
             return this.putFlags((EnumMap<EntityFlag, Boolean>) value);
         }
         return this.map.put(key, value);
@@ -190,7 +195,7 @@ public final class EntityDataMap implements Map<EntityDataType<?>, Object> {
         while (i.hasNext()) {
             Entry<EntityDataType<?>, Object> e = i.next();
             EntityDataType<?> key = e.getKey();
-            if (key == FLAGS_2) continue; // We don't want this to be visible.
+            if (key == FLAGS_2 || key == FLAGS_3) continue; // We don't want this to be visible.
             String stringVal = NbtUtils.toString(e.getValue());
             sb.append(key.toString()).append('=').append(stringVal);
             if (!i.hasNext())
