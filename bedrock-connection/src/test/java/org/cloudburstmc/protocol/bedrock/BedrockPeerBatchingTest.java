@@ -52,6 +52,30 @@ public class BedrockPeerBatchingTest {
     }
 
     @Test
+    public void oneFlushTakesALimitedNumberOfPackets() {
+        FlushCounter counter = new FlushCounter();
+        TestPeer testPeer = createPeer(counter);
+
+        try {
+            for (int i = 0; i < BedrockPeer.MAX_PACKETS_PER_FLUSH + 1; i++) {
+                testPeer.peer.sendPacket(0, 0, new PlayStatusPacket());
+            }
+
+            advanceToFlush(testPeer.channel);
+            assertEquals(1, counter.flushes);
+            assertEquals(1, testPeer.peer.packetQueue.size());
+
+            advanceToFlush(testPeer.channel);
+            assertEquals(2, counter.flushes);
+            assertTrue(testPeer.peer.packetQueue.isEmpty());
+            assertFalse(testPeer.peer.flushScheduled.get());
+        } finally {
+            testPeer.channel.releaseOutbound();
+            close(testPeer);
+        }
+    }
+
+    @Test
     public void immediatePacketBypassesPendingBatch() {
         FlushCounter counter = new FlushCounter();
         TestPeer testPeer = createPeer(counter);
