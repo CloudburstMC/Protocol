@@ -10,20 +10,22 @@ import org.cloudburstmc.protocol.bedrock.codec.BedrockCodecHelper;
 import org.cloudburstmc.protocol.bedrock.codec.v2259.Bedrock_v2259;
 import org.cloudburstmc.protocol.bedrock.codec.v2272.Bedrock_v2272;
 import org.cloudburstmc.protocol.bedrock.codec.v2272.serializer.BiomeDefinitionListSerializer_v2272;
-import org.cloudburstmc.protocol.bedrock.codec.v2272.serializer.ClientboundAttributeLayerSyncSerializer_v2272;
 import org.cloudburstmc.protocol.bedrock.codec.v2272.serializer.StartGameSerializer_v2272;
 import org.cloudburstmc.protocol.bedrock.data.ManagedChatJoinInfo;
 import org.cloudburstmc.protocol.bedrock.data.PassengerOfBlockArguments;
 import org.cloudburstmc.protocol.bedrock.data.PlayerActionType;
 import org.cloudburstmc.protocol.bedrock.data.PacketCompressionAlgorithm;
+import org.cloudburstmc.protocol.bedrock.data.RandomDistributionType;
 import org.cloudburstmc.protocol.bedrock.data.RemotePackSettingsPack;
 import org.cloudburstmc.protocol.bedrock.data.ServerConfigurationJoinInfo;
 import org.cloudburstmc.protocol.bedrock.data.ShiftCollection;
 import org.cloudburstmc.protocol.bedrock.data.RemotePackSettingsPack.*;
 import org.cloudburstmc.protocol.bedrock.data.attributelayer.*;
-import org.cloudburstmc.protocol.bedrock.data.diagnostics.*;
+import org.cloudburstmc.protocol.bedrock.data.biome.BiomeCoordinateData;
 import org.cloudburstmc.protocol.bedrock.data.biome.BiomeDefinitionChunkGenData;
 import org.cloudburstmc.protocol.bedrock.data.biome.BiomeScatterParamData;
+import org.cloudburstmc.protocol.bedrock.data.camera.CameraEase;
+import org.cloudburstmc.protocol.bedrock.data.diagnostics.*;
 import org.cloudburstmc.protocol.bedrock.data.inventory.FullContainerName;
 import org.cloudburstmc.protocol.bedrock.data.map.MapPixel;
 import org.cloudburstmc.protocol.bedrock.packet.*;
@@ -73,9 +75,23 @@ class Preview2272Test {
         packet.setCompressionAlgorithm(PacketCompressionAlgorithm.NONE);
         roundTrip(packet);
         assertEquals(65535, buffer.getUnsignedShortLE(2));
-        buffer.clear();
-        Bedrock_v2259.CODEC.tryEncode(helper, buffer, packet);
+    }
+
+    @Test
+    void legacyCompressionAcceptsBothNoneIds() throws Exception {
+        BedrockCodec legacy = Bedrock_v2259.CODEC;
+        BedrockCodecHelper legacyHelper = legacy.createHelper();
+        int id = legacy.getPacketDefinition(NetworkSettingsPacket.class).getId();
+        NetworkSettingsPacket packet = new NetworkSettingsPacket();
+        packet.setCompressionAlgorithm(PacketCompressionAlgorithm.NONE);
+        legacy.tryEncode(legacyHelper, buffer, packet);
         assertEquals(2, buffer.getUnsignedShortLE(2));
+        assertEquals(packet, legacy.tryDecode(legacyHelper, buffer, id));
+
+        buffer.readerIndex(0);
+        buffer.setShortLE(2, 0xffff);
+        assertEquals(packet, legacy.tryDecode(legacyHelper, buffer, id));
+        assertFalse(buffer.isReadable());
     }
 
     @Test
@@ -97,22 +113,27 @@ class Preview2272Test {
     }
 
     @Test
-    void compositeAttributes() {
-        class Attributes extends ClientboundAttributeLayerSyncSerializer_v2272 {
-            void check(AttributeData data) {
-                writeAttributeData(buffer, helper, data);
-                assertEquals(data, readAttributeData(buffer, helper));
-                assertFalse(buffer.isReadable());
-            }
-        }
-        Attributes attributes = new Attributes();
-        attributes.check(LightingAttributeData.builder().sunIlluminance(2f)
-                .ambientColor(new ColorAttributeData.ArrayColor(new int[]{1, 2, 3})).build());
-        attributes.check(AtmosphereAttributeData.builder().skyZenithColor(new ColorAttributeData.StringColor("#123456"))
-                .operation(CompositeAttributeOperation.ALPHA_BLEND).build());
-        attributes.check(new ColorAttributeData(new ColorAttributeData.ArrayColor(new int[]{1, 2, 3, 4}),
-                ColorAttributeData.Operation.ALPHA_BLEND));
-        attributes.check(new StringAttributeData("test", StringAttributeData.Operation.OVERRIDE));
+    void compositeAttributes() throws Exception {
+        LightingAttributeData lighting = LightingAttributeData.builder()
+                .sunIlluminance(2f)
+                .ambientColor(new ColorAttributeData.ArrayColor(new int[]{1, 2, 3}))
+                .build();
+        AtmosphereAttributeData atmosphere = AtmosphereAttributeData.builder()
+                .skyZenithColor(new ColorAttributeData.StringColor("#123456"))
+                .operation(CompositeAttributeOperation.ALPHA_BLEND)
+                .build();
+        ColorAttributeData color = new ColorAttributeData(new ColorAttributeData.ArrayColor(new int[]{1, 2, 3, 4}),
+                ColorAttributeData.Operation.ALPHA_BLEND);
+        StringAttributeData text = new StringAttributeData("test", StringAttributeData.Operation.OVERRIDE);
+        ClientboundAttributeLayerSyncPacket packet = new ClientboundAttributeLayerSyncPacket();
+        packet.setData(new UpdateEnvironmentAttributesData("layer", 0, Arrays.asList(
+                new EnvironmentAttributeData("constant", null, lighting, null, 0, 0, null, null, 0, false, null, null),
+                new EnvironmentAttributeData("transition", color, null, atmosphere, 1, 2, CameraEase.LINEAR,
+                        "clock", 0, false, null, null),
+                new EnvironmentAttributeData("noise", atmosphere, null, lighting, 1, 2, CameraEase.LINEAR,
+                        "clock", 1, true, "noise", new NoiseAlignment(NoiseAlignment.Type.MIN_LOCAL_TRANSITION_END, 1)),
+                new EnvironmentAttributeData("string", null, text, null, 0, 0, null, null, 0, false, null, null))));
+        roundTrip(packet);
     }
 
     @Test
@@ -120,6 +141,7 @@ class Preview2272Test {
         ClientboundShiftCollectionsPacket collections = new ClientboundShiftCollectionsPacket();
         collections.getCollections().add(new ShiftCollection("a", Arrays.asList("b", "c")));
         roundTrip(collections);
+        assertEquals("0101610201620163", ByteBufUtil.hexDump(buffer, 0, buffer.writerIndex()));
         ClientboundTextureShiftPacket shift = new ClientboundTextureShiftPacket();
         shift.setCollectionName("a");
         shift.setFromStep("b");
@@ -241,10 +263,17 @@ class Preview2272Test {
                 writeDefinitionChunkGen(buffer, helper, chunk, strings);
                 assertEquals(chunk, readDefinitionChunkGen(buffer, helper, strings));
                 assertFalse(buffer.isReadable());
-                BiomeScatterParamData scatter = new BiomeScatterParamData(Collections.emptyList(), null, null,
+                BiomeCoordinateData known = new BiomeCoordinateData(null, "0", null, "1", 0, 1, RandomDistributionType.UNIFORM);
+                BiomeCoordinateData unknown = new BiomeCoordinateData(null, new Unindexed<>("2"), null,
+                        new Unindexed<>("3"), 1, 2, null, 300);
+                BiomeScatterParamData scatter = new BiomeScatterParamData(Arrays.asList(known, unknown), null, null,
                         new Unindexed<>("chance"), 1, 2, null, new Unindexed<>("iterations"), -12);
                 writeScatterParam(buffer, helper, scatter, strings);
                 BiomeScatterParamData read = readScatterParam(buffer, helper, strings);
+                assertEquals(RandomDistributionType.UNIFORM, read.getCoordinates().get(0).getDistribution());
+                assertNull(read.getCoordinates().get(0).getUnknownDistributionId());
+                assertNull(read.getCoordinates().get(1).getDistribution());
+                assertEquals(300, read.getCoordinates().get(1).getUnknownDistributionId().intValue());
                 assertEquals(-12, read.getUnknownEvalOrderId().intValue());
                 assertEquals("iterations", read.getIterations());
                 assertFalse(buffer.isReadable());

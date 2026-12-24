@@ -9,14 +9,19 @@ import org.cloudburstmc.protocol.common.util.TypeMap;
 
 public class NetworkSettingsSerializer_v554 extends NetworkSettingsSerializer_v388 {
     public static final NetworkSettingsSerializer_v554 INSTANCE = new NetworkSettingsSerializer_v554();
-    private static final TypeMap<PacketCompressionAlgorithm> ALGORITHMS = TypeMap.builder(PacketCompressionAlgorithm.class)
-            .insert(0, PacketCompressionAlgorithm.ZLIB)
-            .insert(1, PacketCompressionAlgorithm.SNAPPY)
-            .insert(2, PacketCompressionAlgorithm.NONE) // Preserve the legacy ordinal encoding through v2259
-            .build();
+
+    /** @deprecated Use getAlgorithms() to look up version-specific IDs. */
+    @Deprecated
+    protected static final PacketCompressionAlgorithm[] ALGORITHMS = {
+            PacketCompressionAlgorithm.ZLIB, PacketCompressionAlgorithm.SNAPPY, PacketCompressionAlgorithm.NONE
+    };
+
+    // Preserve Cloudburst's ordinal encoding through v2259 without exposing later algorithms.
+    private static final TypeMap<PacketCompressionAlgorithm> ALGORITHM_IDS =
+            TypeMap.fromEnum(PacketCompressionAlgorithm.class, ALGORITHMS.length - 1);
 
     protected TypeMap<PacketCompressionAlgorithm> getAlgorithms() {
-        return ALGORITHMS;
+        return ALGORITHM_IDS;
     }
 
     @Override
@@ -33,7 +38,9 @@ public class NetworkSettingsSerializer_v554 extends NetworkSettingsSerializer_v3
     public void deserialize(ByteBuf buffer, BedrockCodecHelper helper, NetworkSettingsPacket packet) {
         super.deserialize(buffer, helper, packet);
 
-        packet.setCompressionAlgorithm(getAlgorithms().getType(buffer.readUnsignedShortLE()));
+        // Bedrock uses 0xffff for NONE even on versions where Cloudburst wrote 2.
+        int id = buffer.readUnsignedShortLE();
+        packet.setCompressionAlgorithm(id == 0xffff ? PacketCompressionAlgorithm.NONE : getAlgorithms().getType(id));
         packet.setClientThrottleEnabled(buffer.readBoolean());
         packet.setClientThrottleThreshold(buffer.readUnsignedByte());
         packet.setClientThrottleScalar(buffer.readFloatLE());

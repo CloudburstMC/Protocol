@@ -62,6 +62,41 @@ class ZstdCompressionTest {
     }
 
     @Test
+    void forwardingUsesTheOutboundHistoryAndPreservesRawBatches() {
+        EmbeddedChannel source = new EmbeddedChannel(new CompressionCodec(strategy, true));
+        EmbeddedChannel target = new EmbeddedChannel(new CompressionCodec(strategy, true));
+        byte[] data = new byte[16384];
+        new Random(42).nextBytes(data);
+        try {
+            exchange(source, data);
+            source.writeOutbound(BedrockBatchWrapper.newInstance(null, Unpooled.wrappedBuffer(data)));
+            BedrockBatchWrapper second = source.readOutbound();
+            source.writeInbound(second);
+            target.writeOutbound((BedrockBatchWrapper) source.readInbound());
+            BedrockBatchWrapper forwarded = target.readOutbound();
+            try {
+                receive(target, ByteBufUtil.getBytes(forwarded.getCompressed()), data);
+            } finally {
+                forwarded.release();
+            }
+
+            byte[] raw = {(byte) 0xff, 42};
+            source.writeInbound(BedrockBatchWrapper.newInstance(Unpooled.wrappedBuffer(raw), null));
+            target.writeOutbound((BedrockBatchWrapper) source.readInbound());
+            BedrockBatchWrapper unchanged = target.readOutbound();
+            try {
+                assertArrayEquals(raw, ByteBufUtil.getBytes(unchanged.getCompressed()));
+            } finally {
+                unchanged.release();
+            }
+            assertTrue(exchange(target, data).length < 100);
+        } finally {
+            source.finishAndReleaseAll();
+            target.finishAndReleaseAll();
+        }
+    }
+
+    @Test
     void rejectsLargerWindowsAndUnnegotiatedZstd() throws Exception {
         SimpleCompressionStrategy plain = new SimpleCompressionStrategy(new NoopCompression());
         assertThrows(IllegalArgumentException.class, () -> plain.getCompression(PacketCompressionAlgorithm.ZSTD));

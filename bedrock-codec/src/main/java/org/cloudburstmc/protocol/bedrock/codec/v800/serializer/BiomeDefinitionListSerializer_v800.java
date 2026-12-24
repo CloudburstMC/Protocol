@@ -278,7 +278,8 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
         buffer.writeShortLE(strings.addAndGetIndex(coordinate.getMaxValue()));
         buffer.writeIntLE((int) coordinate.getGridOffset());
         buffer.writeIntLE((int) coordinate.getGridStepSize());
-        VarInts.writeInt(buffer, coordinate.getDistribution().ordinal());
+        VarInts.writeInt(buffer, coordinate.getDistribution() == null
+                ? coordinate.getUnknownDistributionId() : coordinate.getDistribution().ordinal());
     }
 
     protected BiomeCoordinateData readCoordinate(ByteBuf buffer, BedrockCodecHelper helper, List<String> strings) {
@@ -288,10 +289,11 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
         Indexed<String> maxValue = new Indexed<>(strings, buffer.readUnsignedShortLE());
         long gridOffset = buffer.readUnsignedIntLE();
         long gridStepSize = buffer.readUnsignedIntLE();
-        RandomDistributionType distribution = RANDOM_DISTRIBUTION_TYPES[VarInts.readInt(buffer)];
+        int distributionId = VarInts.readInt(buffer);
+        RandomDistributionType distribution = readBiomeEnum(RANDOM_DISTRIBUTION_TYPES, distributionId);
 
         return new BiomeCoordinateData(minValueType, minValue, maxValueType,
-                maxValue, gridOffset, gridStepSize, distribution);
+                maxValue, gridOffset, gridStepSize, distribution, distribution == null ? distributionId : null);
     }
 
     protected void writeMountainParamsData(ByteBuf buffer, BedrockCodecHelper helper, BiomeMountainParamsData mountainParams) {
