@@ -16,7 +16,7 @@ import java.util.List;
 @EqualsAndHashCode(doNotUseGetters = true)
 @ToString(doNotUseGetters = true)
 public class ClientboundShiftCollectionsPacket implements BedrockPacket {
-    private final List<ShiftCollection> collections = new ArrayList<>();
+    private final List<ShiftCollection> collections = new ArrayList<>(0);
 
     @Override
     public final PacketSignal handle(BedrockPacketHandler handler) {

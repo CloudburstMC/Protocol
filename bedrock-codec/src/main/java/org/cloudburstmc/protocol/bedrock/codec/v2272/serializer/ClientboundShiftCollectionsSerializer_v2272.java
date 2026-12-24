@@ -19,7 +19,11 @@ public class ClientboundShiftCollectionsSerializer_v2272 implements BedrockPacke
 
     @Override
     public void deserialize(ByteBuf buffer, BedrockCodecHelper helper, ClientboundShiftCollectionsPacket packet) {
-        helper.readArray(buffer, packet.getCollections(), (buf, h) ->
-                new ShiftCollection(h.readString(buf), h.readStringList(buf)));
+        helper.readList(buffer, packet.getCollections(), this::readCollection);
+    }
+
+    private ShiftCollection readCollection(ByteBuf buffer, BedrockCodecHelper helper) {
+        String name = helper.readString(buffer);
+        return new ShiftCollection(name, helper.readList(buffer, (buf, h) -> h.readString(buf)));
     }
 }

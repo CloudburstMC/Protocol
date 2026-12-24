@@ -87,7 +87,7 @@ public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
         holder.setCommandPermission(commandId < COMMAND_PERMISSIONS.length ? COMMAND_PERMISSIONS[commandId] : null);
         holder.setUnknownPlayerPermissionId(playerId < PLAYER_PERMISSIONS.length ? null : playerId);
         holder.setUnknownCommandPermissionId(commandId < COMMAND_PERMISSIONS.length ? null : commandId);
-        this.readArray(buffer, holder.getAbilityLayers(), this::readAbilityLayer);
+        this.readList(buffer, holder.getAbilityLayers(), (buf, h) -> this.readAbilityLayer(buf));
     }
 
     @Override

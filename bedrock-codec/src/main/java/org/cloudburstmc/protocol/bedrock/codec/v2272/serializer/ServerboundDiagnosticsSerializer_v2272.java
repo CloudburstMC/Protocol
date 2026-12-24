@@ -15,39 +15,35 @@ public class ServerboundDiagnosticsSerializer_v2272 extends ServerboundDiagnosti
         return configured > 0 ? Math.min(configured, protocol) : protocol;
     }
 
-    private static int listLimit(BedrockCodecHelper helper, int protocol) {
-        return limit(helper.getEncodingSettings().maxListSize(), protocol);
-    }
-
     private static String readString(ByteBuf buffer, BedrockCodecHelper helper, int protocol) {
         return helper.readStringMaxLen(buffer, limit(helper.getEncodingSettings().maxStringLength(), protocol));
     }
 
     @Override
     protected int getMemoryCategoryLimit(BedrockCodecHelper helper) {
-        return listLimit(helper, super.getMemoryCategoryLimit(helper));
+        return limit(helper.getEncodingSettings().maxListSize(), super.getMemoryCategoryLimit(helper));
     }
 
     @Override
     protected void readDiagnosticTimings(ByteBuf buffer, BedrockCodecHelper helper, ServerboundDiagnosticsPacket packet) {
-        helper.readArray(buffer, packet.getEntityDiagnostics(), this::readEntityDiagnosticTimingInfo, listLimit(helper, 16384));
-        helper.readArray(buffer, packet.getSystemDiagnostics(), (buf, h) ->
+        helper.readList(buffer, packet.getEntityDiagnostics(), this::readEntityDiagnosticTimingInfo, 16384);
+        helper.readList(buffer, packet.getSystemDiagnostics(), (buf, h) ->
                 new SystemDiagnosticTimingInfo(
                         readString(buf, h, 512),
                         buf.readLongLE(),
                         buf.readLongLE(),
-                        buf.readByte()), listLimit(helper, 8192));
+                        buf.readByte()), 8192);
     }
 
     @Override
     protected void readWhiskerScopes(ByteBuf buffer, BedrockCodecHelper helper, List<WhiskerScopeDataSummary> scopes) {
-        helper.readArray(buffer, scopes, (buf, h) ->
+        helper.readList(buffer, scopes, (buf, h) ->
                 new WhiskerScopeDataSummary(
                         readString(buf, h, 512),
                         readString(buf, h, 8),
                         buf.readLongLE(),
                         buf.readLongLE(),
-                        buf.readLongLE()), listLimit(helper, 33));
+                        buf.readLongLE()), 33);
     }
 
     @Override
@@ -64,10 +60,10 @@ public class ServerboundDiagnosticsSerializer_v2272 extends ServerboundDiagnosti
     @Override
     protected void readSystemCategories(ByteBuf buffer, BedrockCodecHelper helper, List<SystemCategory> categories) {
         if (buffer.readBoolean()) {
-            helper.readArray(buffer, categories, (buf, h) ->
+            helper.readList(buffer, categories, (buf, h) ->
                     new SystemCategory(
                             readString(buf, h, 512),
-                            buf.readLongLE()), listLimit(helper, 1024));
+                            buf.readLongLE()), 1024);
         }
     }
 }

@@ -64,6 +64,50 @@ class PacketLimitsTest extends PacketSerializationTest {
     }
 
     @Test
+    void readListPreservesOrderAndExposesAnUnmodifiableResult() {
+        for (int size : new int[]{0, 1, 2, 128}) {
+            buffer.clear();
+            VarInts.writeUnsignedInt(buffer, size);
+            for (int i = 0; i < size; i++) {
+                buffer.writeByte(i);
+            }
+
+            List<Integer> values = helper.readList(buffer, (buf, h) -> (int) buf.readUnsignedByte());
+            assertEquals(size, values.size());
+            for (int i = 0; i < size; i++) {
+                assertEquals(i, values.get(i).intValue());
+            }
+            assertFalse(buffer.isReadable());
+            assertThrows(UnsupportedOperationException.class, () -> values.add(1));
+        }
+    }
+
+    @Test
+    void readListAppendsToPacketListsWithoutReplacingExistingEntries() {
+        List<String> values = new ArrayList<>(Collections.singletonList("a"));
+        buffer.writeBytes(ByteBufUtil.decodeHexDump("0201620163"));
+        helper.readList(buffer, values, (buf, h) -> h.readString(buf), 2);
+        assertEquals(Arrays.asList("a", "b", "c"), values);
+        values.add("d");
+        assertFalse(buffer.isReadable());
+    }
+
+    @Test
+    void bothListReadersRejectInvalidSizesBeforeReadingEntries() {
+        helper.setEncodingSettings(EncodingSettings.UNLIMITED);
+        for (int invalid : new int[]{-1, Integer.MAX_VALUE, 2}) {
+            buffer.clear();
+            VarInts.writeUnsignedInt(buffer, invalid);
+            buffer.writeByte(0);
+            assertThrows(IllegalArgumentException.class, () -> helper.readList(buffer, (buf, h) -> buf.readByte()));
+            assertEquals(1, buffer.readableBytes());
+            buffer.readerIndex(0);
+            assertThrows(IllegalArgumentException.class, () -> helper.readStringList(buffer));
+            assertEquals(1, buffer.readableBytes());
+        }
+    }
+
+    @Test
     void stringListsCheckLengthsBeforeAllocation() {
         helper.setEncodingSettings(EncodingSettings.SERVER.toBuilder().maxListSize(1).build());
         buffer.writeBytes(ByteBufUtil.decodeHexDump("020000"));
@@ -74,13 +118,21 @@ class PacketLimitsTest extends PacketSerializationTest {
         buffer.readerIndex(0);
         assertEquals(Arrays.asList("", ""), helper.readStringList(buffer, 2));
         assertFalse(buffer.isReadable());
+    }
 
-        for (int invalid : new int[]{-1, Integer.MAX_VALUE, 2}) {
-            buffer.clear();
-            VarInts.writeUnsignedInt(buffer, invalid);
-            buffer.writeByte(0);
-            assertThrows(IllegalArgumentException.class, () -> helper.readStringList(buffer));
-        }
+    @Test
+    void catalogRejectsACountThatCannotFitTheMapEntries() {
+        // One pack with a UUID, four empty strings, three flags and no setting definitions.
+        buffer.writeByte(1);
+        buffer.writeZero(16 + 4 + 3 + 1);
+        // Two entries need at least four bytes even with empty keys.
+        buffer.writeByte(2);
+        buffer.writeZero(3);
+        ClientboundPackSettingsRemotePackCatalogPacket packet = new ClientboundPackSettingsRemotePackCatalogPacket();
+        assertThrows(IllegalArgumentException.class, () -> codec.getPacketDefinition(ClientboundPackSettingsRemotePackCatalogPacket.class)
+                .getSerializer().deserialize(buffer, helper, packet));
+        assertEquals(3, buffer.readableBytes());
+        assertTrue(packet.getPacks().isEmpty());
     }
 
     @Test

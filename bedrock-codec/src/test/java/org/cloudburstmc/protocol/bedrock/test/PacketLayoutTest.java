@@ -84,7 +84,9 @@ class PacketLayoutTest extends PacketSerializationTest {
     void shiftStepsMovedToCollections() throws Exception {
         ClientboundShiftCollectionsPacket collections = new ClientboundShiftCollectionsPacket();
         collections.getCollections().add(new ShiftCollection("a", Arrays.asList("b", "c")));
-        roundTrip(collections);
+        ClientboundShiftCollectionsPacket decoded = (ClientboundShiftCollectionsPacket) roundTrip(collections);
+        assertThrows(UnsupportedOperationException.class, () -> decoded.getCollections().get(0).getSteps().set(0, "x"));
+        decoded.getCollections().clear();
         assertEquals("0101610201620163", ByteBufUtil.hexDump(buffer, 0, buffer.writerIndex()));
         ClientboundTextureShiftPacket shift = new ClientboundTextureShiftPacket();
         shift.setCollectionName("a");
@@ -135,14 +137,28 @@ class PacketLayoutTest extends PacketSerializationTest {
                 true, false, true, settings, values, Arrays.asList(
                         new Localization("pack.title", Collections.singletonMap("en_US", "Title")),
                         new Localization("pack.title", Collections.singletonMap("fr_FR", "Titre")))));
-        roundTrip(packet);
+        ClientboundPackSettingsRemotePackCatalogPacket catalog = (ClientboundPackSettingsRemotePackCatalogPacket) roundTrip(packet);
+        RemotePackSettingsPack pack = catalog.getPacks().get(0);
+        assertEquals(Arrays.asList("p:t", "p:s", "p:d", "p:m"), new ArrayList<>(pack.getValues().keySet()));
+        assertThrows(UnsupportedOperationException.class, () -> pack.getSettings().clear());
+        assertThrows(UnsupportedOperationException.class, () -> pack.getLocalizationKeys().clear());
+        assertThrows(UnsupportedOperationException.class, () -> pack.getLocalizationKeys().get(0).getLocalizedValues().clear());
+        assertThrows(UnsupportedOperationException.class, () -> pack.getValues().remove("p:m"));
+        assertThrows(UnsupportedOperationException.class, () -> ((List<?>) pack.getValues().get("p:m")).clear());
+        MultiSelect multi = (MultiSelect) pack.getSettings().get(4);
+        assertThrows(UnsupportedOperationException.class, () -> multi.getOptions().clear());
+        assertThrows(UnsupportedOperationException.class, () -> multi.getDefaults().set(0, "a"));
+        catalog.getPacks().clear();
 
         ServerboundPackSettingChangePacket change = new ServerboundPackSettingChangePacket();
         change.setPackId(packet.getPacks().get(0).getPackId());
         for (Map.Entry<String, Object> entry : values.entrySet()) {
             change.setPackSettingName(entry.getKey());
             change.setPackSettingValue(entry.getValue());
-            roundTrip(change);
+            ServerboundPackSettingChangePacket decoded = (ServerboundPackSettingChangePacket) roundTrip(change);
+            if (decoded.getPackSettingValue() instanceof List) {
+                ((List<?>) decoded.getPackSettingValue()).clear();
+            }
         }
     }
 

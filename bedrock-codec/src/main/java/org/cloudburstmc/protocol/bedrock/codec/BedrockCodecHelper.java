@@ -1,6 +1,7 @@
 package org.cloudburstmc.protocol.bedrock.codec;
 
 import io.netty.buffer.ByteBuf;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.cloudburstmc.math.vector.Vector2f;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
@@ -32,6 +33,7 @@ import org.cloudburstmc.protocol.common.util.VarInts;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -63,6 +65,59 @@ public interface BedrockCodecHelper {
     void setTextConverter(TextConverter textConverter);
 
     void setEncodingSettings(EncodingSettings settings);
+
+    /**
+     * Reads a VarInt count for entries that each occupy at least one byte.
+     * A non-positive field limit leaves the configured list limit in effect.
+     */
+    default int readCollectionSize(ByteBuf buffer, int maxLength) {
+        int size = VarInts.readUnsignedInt(buffer);
+        int limit = getEncodingSettings().maxListSize();
+        if (size < 0 || size > buffer.readableBytes()
+                || (limit > 0 && size > limit) || (maxLength > 0 && size > maxLength)) {
+            throw new IllegalArgumentException("Invalid collection length " + size);
+        }
+        return size;
+    }
+
+    /** Reads an unmodifiable list of length-prefixed or fixed-width values. */
+    default <T> List<T> readList(ByteBuf buffer, BiFunction<ByteBuf, BedrockCodecHelper, T> reader) {
+        return readList(buffer, reader, 0);
+    }
+
+    /** Reads an unmodifiable list, checking both the field and configured limits before allocation. */
+    default <T> List<T> readList(ByteBuf buffer, BiFunction<ByteBuf, BedrockCodecHelper, T> reader, int maxLength) {
+        int size = readCollectionSize(buffer, maxLength);
+        if (size == 0) {
+            return Collections.emptyList();
+        }
+        if (size == 1) {
+            return Collections.singletonList(reader.apply(buffer, this));
+        }
+        List<T> values = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            values.add(reader.apply(buffer, this));
+        }
+        return Collections.unmodifiableList(values);
+    }
+
+    /** Appends directly to a mutable list owned by the packet. */
+    default <T> void readList(ByteBuf buffer, List<T> values, BiFunction<ByteBuf, BedrockCodecHelper, T> reader) {
+        readList(buffer, values, reader, 0);
+    }
+
+    default <T> void readList(ByteBuf buffer, List<T> values, BiFunction<ByteBuf, BedrockCodecHelper, T> reader, int maxLength) {
+        int size = readCollectionSize(buffer, maxLength);
+        int capacity = Math.addExact(values.size(), size);
+        if (values instanceof ArrayList) {
+            ((ArrayList<?>) values).ensureCapacity(capacity);
+        } else if (values instanceof ObjectArrayList) {
+            ((ObjectArrayList<?>) values).ensureCapacity(capacity);
+        }
+        for (int i = 0; i < size; i++) {
+            values.add(reader.apply(buffer, this));
+        }
+    }
 
     // Array serialization (with helper)
 
@@ -179,17 +234,8 @@ public interface BedrockCodecHelper {
     }
 
     default List<String> readStringList(ByteBuf buffer, int maxLength) {
-        int size = VarInts.readUnsignedInt(buffer);
-        int limit = getEncodingSettings().maxListSize();
-        // Even an empty string needs a length byte. Validate the count before allocating the list.
-        if (size < 0 || size > buffer.readableBytes()
-                || (limit > 0 && size > limit) || (maxLength > 0 && size > maxLength)) {
-            throw new IllegalArgumentException("Invalid string list length " + size);
-        }
-        List<String> values = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            values.add(readString(buffer));
-        }
+        List<String> values = new ArrayList<>(0);
+        readList(buffer, values, (buf, helper) -> helper.readString(buf), maxLength);
         return values;
     }
 

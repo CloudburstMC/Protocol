@@ -24,11 +24,13 @@ abstract class PacketSerializationTest {
         buffer.release();
     }
 
-    void roundTrip(BedrockPacket packet) throws Exception {
+    BedrockPacket roundTrip(BedrockPacket packet) throws Exception {
         buffer.clear();
         int id = codec.getPacketDefinition(packet.getClass()).getId();
         codec.tryEncode(helper, buffer, packet);
-        assertEquals(packet, codec.tryDecode(helper, buffer, id));
+        BedrockPacket decoded = codec.tryDecode(helper, buffer, id);
+        assertEquals(packet, decoded);
         assertFalse(buffer.isReadable());
+        return decoded;
     }
 }
