@@ -36,7 +36,11 @@ public class BiomeDefinitionListSerializer_v975 extends BiomeDefinitionListSeria
 
         helper.writeOptionalNull(buffer, definitionChunkGen.getBiomeReplacements(), this::writeBiomeReplacementsData);
 
-        helper.writeOptionalNull(buffer, definitionChunkGen.getVillageType(), (b, n) -> b.writeByte(n.ordinal()));
+        Integer villageId = definitionChunkGen.getUnknownVillageTypeId();
+        if (definitionChunkGen.getVillageType() != null) {
+            villageId = definitionChunkGen.getVillageType().ordinal();
+        }
+        helper.writeOptionalNull(buffer, villageId, ByteBuf::writeByte);
 
         writeBiomeSurfaceBuilderData(buffer, helper, definitionChunkGen.getSurfaceBuilderData());
 
@@ -85,7 +89,8 @@ public class BiomeDefinitionListSerializer_v975 extends BiomeDefinitionListSeria
 
         List<BiomeReplacementData> replacementsData = helper.readOptional(buffer, null, this::readBiomeReplacementsData);
 
-        VillageType villageType = helper.readOptional(buffer, null, buf -> VillageType.values()[buf.readUnsignedByte()]);
+        Integer villageId = helper.readOptional(buffer, null, buf -> (int) buf.readUnsignedByte());
+        VillageType villageType = villageId == null ? null : readBiomeEnum(VillageType.values(), villageId);
 
         BiomeSurfaceBuilderData surfaceBuilderData = helper.readOptional(buffer, null, this::readBiomeSurfaceBuilderData);
 
@@ -97,7 +102,8 @@ public class BiomeDefinitionListSerializer_v975 extends BiomeDefinitionListSeria
                 false, false,
                 null, null,
                 overworldGenRules, multinoiseGenRules,
-                legacyWorldGenRules, replacementsData, villageType, surfaceBuilderData, subsurfaceBuilderData);
+                legacyWorldGenRules, replacementsData, villageType, surfaceBuilderData, subsurfaceBuilderData,
+                villageType == null ? villageId : null);
     }
 
     protected BiomeSurfaceBuilderData readBiomeSurfaceBuilderData(ByteBuf buffer, BedrockCodecHelper helper) {

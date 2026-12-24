@@ -10,6 +10,9 @@ import org.cloudburstmc.protocol.common.PacketSignal;
 @EqualsAndHashCode
 @ToString(doNotUseGetters = true)
 public class UpdatePlayerGameTypePacket implements BedrockPacket {
+    /** Raw IDs for unknown enum values since v2272. Known values use the typed fields. */
+    private Integer unknownGameTypeId;
+
     private GameType gameType;
     private long entityId;
     /**

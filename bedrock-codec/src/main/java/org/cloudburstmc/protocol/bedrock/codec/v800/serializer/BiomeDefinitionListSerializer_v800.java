@@ -236,7 +236,8 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
                                      SequencedHashSet<String> strings) {
         helper.writeArray(buffer, scatterParam.getCoordinates(),
                 (buf, aHelper, coordinate) -> this.writeCoordinate(buf, aHelper, coordinate, strings));
-        VarInts.writeInt(buffer, scatterParam.getEvalOrder().ordinal());
+        VarInts.writeInt(buffer, scatterParam.getEvalOrder() == null
+                ? scatterParam.getUnknownEvalOrderId() : scatterParam.getEvalOrder().ordinal());
         VarInts.writeInt(buffer, scatterParam.getChancePercentType() == null ? -1 : scatterParam.getChancePercentType().ordinal());
         buffer.writeShortLE(strings.addAndGetIndex(scatterParam.getChancePercent()));
         buffer.writeIntLE(scatterParam.getChanceNumerator());
@@ -249,7 +250,8 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
         List<BiomeCoordinateData> coordinates = new ObjectArrayList<>();
         helper.readArray(buffer, coordinates,
                 (buf, aHelper) -> this.readCoordinate(buf, aHelper, strings));
-        CoordinateEvaluationOrder evalOrder = EVALUATION_ORDERS[VarInts.readInt(buffer)];
+        int orderId = VarInts.readInt(buffer);
+        CoordinateEvaluationOrder evalOrder = readBiomeEnum(EVALUATION_ORDERS, orderId);
         int chancePercentTypeInt = VarInts.readInt(buffer);
         ExpressionOp chancePercentType = chancePercentTypeInt == -1 ? null : EXPRESSION_OPS[chancePercentTypeInt];
         Indexed<String> chancePercent = new Indexed<>(strings, buffer.readUnsignedShortLE());
@@ -261,7 +263,11 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
 
         return new BiomeScatterParamData(coordinates, evalOrder, chancePercentType,
                 chancePercent, chanceNumerator, chanceDenominator,
-                iterationsType, iterations);
+                iterationsType, iterations, evalOrder == null ? orderId : null);
+    }
+
+    protected <T extends Enum<T>> T readBiomeEnum(T[] values, int id) {
+        return values[id];
     }
 
     protected void writeCoordinate(ByteBuf buffer, BedrockCodecHelper helper, BiomeCoordinateData coordinate,

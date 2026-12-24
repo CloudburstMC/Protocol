@@ -1,12 +1,17 @@
 package org.cloudburstmc.protocol.bedrock.data.biome;
 
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.Value;
+import lombok.experimental.NonFinal;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.protocol.bedrock.data.VillageType;
 
 import java.util.List;
 
 @Value
+@AllArgsConstructor
+@RequiredArgsConstructor
 public class BiomeDefinitionChunkGenData {
     @Nullable
     BiomeClimateData climate;
@@ -55,4 +60,7 @@ public class BiomeDefinitionChunkGenData {
      */
     @Nullable
     BiomeSurfaceBuilderData subsurfaceBuilderData;
+    /** Raw ID if the enum value is unknown since v2272. */
+    @NonFinal
+    Integer unknownVillageTypeId;
 }

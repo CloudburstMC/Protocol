@@ -21,6 +21,10 @@ import java.util.UUID;
 @EqualsAndHashCode(doNotUseGetters = true)
 @ToString(doNotUseGetters = true)
 public class AddPlayerPacket implements BedrockPacket, PlayerAbilityHolder {
+    /** Raw IDs for unknown enum values since v2272. Known values use the typed fields. */
+    private Integer unknownPlayerPermissionId;
+    private Integer unknownCommandPermissionId;
+
     private EntityDataMap metadata = new EntityDataMap();
     private List<EntityLinkData> entityLinks = new ObjectArrayList<>();
     private UUID uuid;

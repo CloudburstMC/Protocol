@@ -4,13 +4,17 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockCodec;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockCodecHelper;
 import org.cloudburstmc.protocol.bedrock.codec.v2259.Bedrock_v2259;
 import org.cloudburstmc.protocol.bedrock.codec.v2272.Bedrock_v2272;
+import org.cloudburstmc.protocol.bedrock.codec.v2272.serializer.BiomeDefinitionListSerializer_v2272;
 import org.cloudburstmc.protocol.bedrock.codec.v2272.serializer.ClientboundAttributeLayerSyncSerializer_v2272;
 import org.cloudburstmc.protocol.bedrock.codec.v2272.serializer.StartGameSerializer_v2272;
 import org.cloudburstmc.protocol.bedrock.data.ManagedChatJoinInfo;
+import org.cloudburstmc.protocol.bedrock.data.PassengerOfBlockArguments;
+import org.cloudburstmc.protocol.bedrock.data.PlayerActionType;
 import org.cloudburstmc.protocol.bedrock.data.PacketCompressionAlgorithm;
 import org.cloudburstmc.protocol.bedrock.data.RemotePackSettingsPack;
 import org.cloudburstmc.protocol.bedrock.data.ServerConfigurationJoinInfo;
@@ -18,7 +22,14 @@ import org.cloudburstmc.protocol.bedrock.data.ShiftCollection;
 import org.cloudburstmc.protocol.bedrock.data.RemotePackSettingsPack.*;
 import org.cloudburstmc.protocol.bedrock.data.attributelayer.*;
 import org.cloudburstmc.protocol.bedrock.data.diagnostics.*;
+import org.cloudburstmc.protocol.bedrock.data.biome.BiomeDefinitionChunkGenData;
+import org.cloudburstmc.protocol.bedrock.data.biome.BiomeScatterParamData;
+import org.cloudburstmc.protocol.bedrock.data.inventory.FullContainerName;
+import org.cloudburstmc.protocol.bedrock.data.map.MapPixel;
 import org.cloudburstmc.protocol.bedrock.packet.*;
+import org.cloudburstmc.protocol.common.util.SequencedHashSet;
+import org.cloudburstmc.protocol.common.util.VarInts;
+import org.cloudburstmc.protocol.common.util.index.Unindexed;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -163,5 +174,102 @@ class Preview2272Test {
         packet.getPacks().add(new RemotePackSettingsPack(new UUID(1, 2), "1.0.0", "content", "name", "pack",
                 true, false, true, settings, values, Collections.singletonMap("key", Collections.singletonMap("en_US", "value"))));
         roundTrip(packet);
+    }
+
+    @Test
+    void unknownPermissionsDoNotGrantExistingRoles() throws Exception {
+        UpdateAbilitiesPacket packet = new UpdateAbilitiesPacket();
+        packet.setUnknownPlayerPermissionId(255);
+        packet.setUnknownCommandPermissionId(250);
+        roundTrip(packet);
+        assertEquals("0000000000000000fffa00", ByteBufUtil.hexDump(buffer, 0, buffer.writerIndex()));
+        AddPlayerPacket player = new AddPlayerPacket();
+        buffer.readerIndex(0);
+        helper.readPlayerAbilities(buffer, player);
+        assertNull(player.getPlayerPermission());
+        assertNull(player.getCommandPermission());
+        assertEquals(255, player.getUnknownPlayerPermissionId().intValue());
+        assertEquals(250, player.getUnknownCommandPermissionId().intValue());
+    }
+
+    @Test
+    void unknownInventoryAndGameModeIdsArePreserved() throws Exception {
+        SetPlayerInventoryOptionsPacket options = new SetPlayerInventoryOptionsPacket();
+        options.setUnknownLeftTabId(-3);
+        options.setUnknownRightTabId(300);
+        options.setFiltering(true);
+        options.setUnknownLayoutId(-1);
+        options.setUnknownCraftingLayoutId(255);
+        roundTrip(options);
+
+        UpdatePlayerGameTypePacket game = new UpdatePlayerGameTypePacket();
+        game.setUnknownGameTypeId(-8);
+        game.setEntityId(1234L);
+        game.setTick(56);
+        roundTrip(game);
+
+        ContainerRegistryCleanupPacket cleanup = new ContainerRegistryCleanupPacket();
+        cleanup.getContainers().add(new FullContainerName(null, 12345, 254));
+        roundTrip(cleanup);
+        assertEquals("01fe0139300000", ByteBufUtil.hexDump(buffer, 0, buffer.writerIndex()));
+    }
+
+    @Test
+    void unknownPassengerEmotePreservesPackId() throws Exception {
+        SetPassengerOfBlockPacket packet = new SetPassengerOfBlockPacket();
+        packet.setData(new PassengerOfBlockArguments(Vector3i.ZERO, Vector3f.ZERO, 0, 0, null, 42, new UUID(1, 2), 252));
+        roundTrip(packet);
+    }
+
+    @Test
+    void unknownBiomeValues() {
+        class Biomes extends BiomeDefinitionListSerializer_v2272 {
+            void check() {
+                SequencedHashSet<String> strings = new SequencedHashSet<>();
+                BiomeDefinitionChunkGenData chunk = new BiomeDefinitionChunkGenData(null, null, null, null,
+                        null, false, false, false, false, null, null, null, null, null, null, null, null, null, 250);
+                writeDefinitionChunkGen(buffer, helper, chunk, strings);
+                assertEquals(chunk, readDefinitionChunkGen(buffer, helper, strings));
+                assertFalse(buffer.isReadable());
+                BiomeScatterParamData scatter = new BiomeScatterParamData(Collections.emptyList(), null, null,
+                        new Unindexed<>("chance"), 1, 2, null, new Unindexed<>("iterations"), -12);
+                writeScatterParam(buffer, helper, scatter, strings);
+                BiomeScatterParamData read = readScatterParam(buffer, helper, strings);
+                assertEquals(-12, read.getUnknownEvalOrderId().intValue());
+                assertEquals("iterations", read.getIterations());
+                assertFalse(buffer.isReadable());
+            }
+        }
+        new Biomes().check();
+    }
+
+    @Test
+    void mapPixelIndexIsBounded() throws Exception {
+        MapInfoRequestPacket packet = new MapInfoRequestPacket();
+        packet.getPixels().add(new MapPixel(42, 16383));
+        roundTrip(packet);
+        buffer.clear();
+        VarInts.writeLong(buffer, 1);
+        buffer.writeIntLE(1);
+        buffer.writeIntLE(42);
+        buffer.writeShortLE(16384);
+        assertThrows(IllegalArgumentException.class, () -> codec.getPacketDefinition(MapInfoRequestPacket.class)
+                .getSerializer().deserialize(buffer, helper, new MapInfoRequestPacket()));
+    }
+
+    @Test
+    void inheritedEncodings() throws Exception {
+        assertEquals(20, PlayerActionType.SET_ENCHANTMENT_SEED.ordinal());
+        assertSame(Bedrock_v2259.CODEC.getPacketDefinition(ResourcePacksInfoPacket.class).getSerializer(),
+                codec.getPacketDefinition(ResourcePacksInfoPacket.class).getSerializer());
+        BookEditPacket book = new BookEditPacket();
+        book.setInventorySlot(9);
+        book.setAction(BookEditPacket.Action.DELETE_PAGE);
+        roundTrip(book);
+        SpawnParticleEffectPacket particle = new SpawnParticleEffectPacket();
+        particle.setIdentifier("test");
+        particle.setPosition(Vector3f.ZERO);
+        particle.setMolangVariablesJson(Optional.of("variable.foo = 1;"));
+        roundTrip(particle);
     }
 }
