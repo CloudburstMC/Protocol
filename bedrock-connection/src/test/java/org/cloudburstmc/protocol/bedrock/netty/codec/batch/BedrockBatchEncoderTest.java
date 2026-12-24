@@ -3,6 +3,7 @@ package org.cloudburstmc.protocol.bedrock.netty.codec.batch;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.util.ReferenceCountUtil;
@@ -12,8 +13,13 @@ import org.cloudburstmc.protocol.bedrock.netty.BedrockPacketWrapper;
 import org.cloudburstmc.protocol.bedrock.netty.codec.packet.BedrockPacketCodec;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
+import java.util.ArrayDeque;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -193,6 +199,43 @@ public class BedrockBatchEncoderTest {
             channel.flushOutbound();
             assertBatchSizes(channel, Integer.MAX_VALUE, 10);
         } finally {
+            channel.finishAndReleaseAll();
+        }
+    }
+
+    /**
+     * Running out of memory while the queue grows releases what it held and ends the connection.
+     */
+    @Test
+    public void failingToGrowTheQueueClosesTheChannel() throws Exception {
+        BedrockBatchEncoder encoder = new BedrockBatchEncoder();
+        Field messages = BedrockBatchEncoder.class.getDeclaredField("messages");
+        messages.setAccessible(true);
+        messages.set(encoder, new ArrayDeque<BedrockPacketWrapper>() {
+            @Override
+            public boolean add(BedrockPacketWrapper wrapper) {
+                super.add(wrapper); // stored before growing, as addLast does
+                if (this.size() == 3) {
+                    throw new OutOfMemoryError("growing the queue");
+                }
+                return true;
+            }
+        });
+
+        EmbeddedChannel channel = new EmbeddedChannel(encoder);
+        BedrockPacketWrapper wrapper = wrapper(payload(16), true);
+        try {
+            channel.write(wrapper.retain());
+            channel.write(wrapper.retain());
+            ChannelFuture failed = channel.write(wrapper.retain());
+
+            assertInstanceOf(OutOfMemoryError.class, failed.cause());
+            assertFalse(channel.isOpen());
+            assertEquals(1, wrapper.refCnt());
+            channel.flush();
+            assertNull(channel.readOutbound());
+        } finally {
+            wrapper.release();
             channel.finishAndReleaseAll();
         }
     }

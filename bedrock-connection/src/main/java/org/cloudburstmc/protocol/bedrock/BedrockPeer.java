@@ -57,6 +57,12 @@ public class BedrockPeer extends ChannelInboundHandlerAdapter {
     static final String BATCH_FLUSH_DELAY_PROPERTY = "org.cloudburstmc.protocol.bedrock.batchFlushDelayMillis";
     static final int DEFAULT_BATCH_FLUSH_DELAY_MILLIS = 1;
     static final int MAX_BATCH_FLUSH_DELAY_MILLIS = 50;
+    /**
+     * The most packets one flush takes from the queue. Producers that keep up with the event loop would otherwise keep
+     * the drain from ever reaching the flush, and what it took piles up where the transport's limit on unsent data
+     * does not count it.
+     */
+    static final int MAX_PACKETS_PER_FLUSH = 4096;
 
     /**
      * How long the first packet of a burst waits in the outbound queue for the rest
@@ -168,7 +174,8 @@ public class BedrockPeer extends ChannelInboundHandlerAdapter {
             // drops them. A void promise skips allocating one per packet, and write failures
             // still reach the pipeline as exceptions.
             ChannelPromise voidPromise = this.channel.voidPromise();
-            while ((packet = this.packetQueue.poll()) != null) {
+            int remaining = MAX_PACKETS_PER_FLUSH;
+            while (remaining-- > 0 && (packet = this.packetQueue.poll()) != null) {
                 this.channel.write(packet, voidPromise);
                 wrotePacket = true;
             }
@@ -178,7 +185,7 @@ public class BedrockPeer extends ChannelInboundHandlerAdapter {
         } finally {
             this.flushScheduled.set(false);
 
-            // A producer can enqueue after the final poll but before the flag is cleared.
+            // Packets are left over the limit, or a producer enqueued after the final poll but before the flag is cleared.
             if (!this.closing.get() && !this.closed.get() && !this.packetQueue.isEmpty()) {
                 this.schedulePacketFlush();
             }

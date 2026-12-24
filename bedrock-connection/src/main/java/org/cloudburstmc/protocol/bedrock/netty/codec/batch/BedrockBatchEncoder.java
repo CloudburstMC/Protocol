@@ -27,7 +27,16 @@ public class BedrockBatchEncoder extends ChannelOutboundHandlerAdapter {
         }
 
         // Accumulate messages to batch
-        this.messages.add((BedrockPacketWrapper) msg);
+        try {
+            this.messages.add((BedrockPacketWrapper) msg);
+        } catch (OutOfMemoryError e) {
+            // ArrayDeque stores the packet before it grows. When growing fails, the queue is full but reports being
+            // empty, and once drained after another write it reports packets it no longer has, so flush() never ends.
+            // Draining it now makes it usable again. The packets are lost, so the connection cannot go on.
+            this.releaseMessages();
+            ctx.close();
+            throw e;
+        }
         promise.trySuccess(); // complete write promise here
     }
 
@@ -122,10 +131,14 @@ public class BedrockBatchEncoder extends ChannelOutboundHandlerAdapter {
 
     @Override
     public void handlerRemoved(ChannelHandlerContext ctx) throws Exception {
+        this.releaseMessages();
+        super.handlerRemoved(ctx);
+    }
+
+    private void releaseMessages() {
         BedrockPacketWrapper message;
         while ((message = messages.poll()) != null) {
             message.release();
         }
-        super.handlerRemoved(ctx);
     }
 }
