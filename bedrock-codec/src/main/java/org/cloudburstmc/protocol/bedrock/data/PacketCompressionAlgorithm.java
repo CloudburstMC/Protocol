@@ -4,6 +4,10 @@ public enum PacketCompressionAlgorithm implements CompressionAlgorithm {
     ZLIB,
     SNAPPY,
     NONE,
-    /** @since v2272 */
+    /**
+     * Experimental. Interoperability with a Bedrock peer has not yet been verified.
+     *
+     * @since v2272
+     */
     ZSTD
 }

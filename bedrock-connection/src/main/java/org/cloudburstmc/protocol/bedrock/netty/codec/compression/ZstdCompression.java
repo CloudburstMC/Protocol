@@ -18,6 +18,8 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 
 /**
+ * Experimental Zstd support. Interoperability with a Bedrock peer has not yet been verified.
+ * <p>
  * Each direction uses a single 32 KiB window for the lifetime of the connection.
  * Only flush between batches. Ending the frame would discard the shared history.
  * @see <a href="https://github.com/Mojang/bedrock-protocol-docs/blob/v1.27.0-preview.22/developer_notes/us_1734793.md">Bedrock Zstd requirements</a>
