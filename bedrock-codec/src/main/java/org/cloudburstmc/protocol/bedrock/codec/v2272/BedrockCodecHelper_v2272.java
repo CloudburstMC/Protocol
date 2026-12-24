@@ -77,7 +77,7 @@ public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
     @Override
     public void readPlayerAbilities(ByteBuf buffer, PlayerAbilityHolder holder) {
         holder.setUniqueEntityId(buffer.readLongLE());
-        holder.setPlayerPermissionValue(EnumValue.decode(PLAYER_PERMISSIONS, buffer.readUnsignedByte()));
+        holder.setPlayerPermissionValue(EnumValue.decode(PLAYER_PERMISSIONS, buffer.readByte()));
         holder.setCommandPermissionValue(EnumValue.decode(COMMAND_PERMISSIONS, buffer.readUnsignedByte()));
         this.readList(buffer, holder.getAbilityLayers(), (buf, h) -> this.readAbilityLayer(buf));
     }
@@ -85,7 +85,7 @@ public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
     @Override
     public void writePlayerAbilities(ByteBuf buffer, PlayerAbilityHolder holder) {
         buffer.writeLongLE(holder.getUniqueEntityId());
-        buffer.writeByte(holder.getPlayerPermissionValue().encodeUnsignedByte(PLAYER_PERMISSIONS));
+        buffer.writeByte(holder.getPlayerPermissionValue().encodeSignedByte(PLAYER_PERMISSIONS));
         buffer.writeByte(holder.getCommandPermissionValue().encodeUnsignedByte(COMMAND_PERMISSIONS));
         this.writeArray(buffer, holder.getAbilityLayers(), this::writeAbilityLayer);
     }

@@ -90,6 +90,12 @@ public final class EnumValue<E extends Enum<?>> {
         return unknownId;
     }
 
+    public int encodeSignedByte(TypeMap<E> types) {
+        int id = encode(types);
+        checkArgument(id >= Byte.MIN_VALUE && id <= Byte.MAX_VALUE, "Enum ID %s does not fit in a signed byte", id);
+        return id;
+    }
+
     public int encodeUnsignedByte(TypeMap<E> types) {
         int id = encode(types);
         checkArgument(id >= 0 && id <= 255, "Enum ID %s does not fit in an unsigned byte", id);

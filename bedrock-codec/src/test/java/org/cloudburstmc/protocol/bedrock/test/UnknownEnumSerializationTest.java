@@ -5,6 +5,7 @@ import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockCodec;
 import org.cloudburstmc.protocol.bedrock.codec.PacketSerializeException;
+import org.cloudburstmc.protocol.bedrock.codec.v2259.Bedrock_v2259;
 import org.cloudburstmc.protocol.bedrock.codec.v2272.Bedrock_v2272;
 import org.cloudburstmc.protocol.bedrock.codec.v2272.serializer.SetPlayerInventoryOptionsSerializer_v2272;
 import org.cloudburstmc.protocol.bedrock.data.GameType;
@@ -36,7 +37,7 @@ class UnknownEnumSerializationTest extends PacketSerializationTest {
     @Test
     void unknownPermissionsDoNotGrantExistingRoles() throws Exception {
         UpdateAbilitiesPacket packet = new UpdateAbilitiesPacket();
-        packet.setPlayerPermissionValue(EnumValue.unknown(255));
+        packet.setPlayerPermissionValue(EnumValue.unknown(-1));
         packet.setCommandPermissionValue(EnumValue.unknown(250));
         roundTrip(packet);
         assertEquals("0000000000000000fffa00", ByteBufUtil.hexDump(buffer, 0, buffer.writerIndex()));
@@ -47,7 +48,7 @@ class UnknownEnumSerializationTest extends PacketSerializationTest {
         assertFalse(player.getCommandPermissionValue().isKnown());
         assertNull(player.getPlayerPermission());
         assertNull(player.getCommandPermission());
-        assertEquals(255, player.getPlayerPermissionValue().getUnknownId());
+        assertEquals(-1, player.getPlayerPermissionValue().getUnknownId());
         assertEquals(250, player.getCommandPermissionValue().getUnknownId());
 
         player.getAdventureSettings().setPlayerPermission(PlayerPermission.OPERATOR);
@@ -60,11 +61,40 @@ class UnknownEnumSerializationTest extends PacketSerializationTest {
     }
 
     @Test
+    void playerPermissionIsSignedAndCommandPermissionIsUnsigned() throws Exception {
+        UpdateAbilitiesPacket packet = new UpdateAbilitiesPacket();
+        packet.setCommandPermissionValue(EnumValue.unknown(255));
+        for (int id : new int[]{-128, -1, 127}) {
+            packet.setPlayerPermissionValue(EnumValue.unknown(id));
+            roundTrip(packet);
+            assertEquals(id, buffer.getByte(8));
+            assertEquals(255, buffer.getUnsignedByte(9));
+        }
+
+        for (int id : new int[]{-129, 128}) {
+            packet.setPlayerPermissionValue(EnumValue.unknown(id));
+            buffer.clear();
+            assertThrows(IllegalArgumentException.class, () -> helper.writePlayerAbilities(buffer, packet));
+        }
+    }
+
+    @Test
+    void olderAbilityCodecsRejectUnknownPermissions() {
+        BedrockCodec legacy = Bedrock_v2259.CODEC;
+        int id = legacy.getPacketDefinition(UpdateAbilitiesPacket.class).getId();
+        for (String hex : Arrays.asList("0000000000000000ff0000", "000000000000000000ff00")) {
+            buffer.clear();
+            buffer.writeBytes(ByteBufUtil.decodeHexDump(hex));
+            assertThrows(PacketSerializeException.class, () -> legacy.tryDecode(legacy.createHelper(), buffer, id));
+        }
+    }
+
+    @Test
     void replacingAPermissionClearsThePreviousRepresentation() {
         for (PlayerAbilityHolder holder : Arrays.asList(new UpdateAbilitiesPacket(), new AddPlayerPacket())) {
             holder.setPlayerPermission(PlayerPermission.OPERATOR);
             holder.setCommandPermission(CommandPermission.ADMIN);
-            holder.setPlayerPermissionValue(EnumValue.unknown(255));
+            holder.setPlayerPermissionValue(EnumValue.unknown(-1));
             holder.setCommandPermissionValue(EnumValue.unknown(250));
             assertFalse(holder.getPlayerPermissionValue().isKnown());
             assertFalse(holder.getCommandPermissionValue().isKnown());
@@ -154,6 +184,19 @@ class UnknownEnumSerializationTest extends PacketSerializationTest {
         roundTrip(updated, translated);
         buffer.clear();
         assertThrows(PacketSerializeException.class, () -> codec.tryEncode(helper, buffer, translated));
+    }
+
+    @Test
+    void inventoryPacketsPreserveUnknownContainers() throws Exception {
+        FullContainerName unknown = FullContainerName.of(EnumValue.unknown(255), null);
+        InventoryContentPacket content = new InventoryContentPacket();
+        content.setContainerNameData(unknown);
+        roundTrip(content);
+
+        InventorySlotPacket slot = new InventorySlotPacket();
+        slot.setContainerNameData(unknown);
+        slot.setItem(ItemData.AIR);
+        roundTrip(slot);
     }
 
     @Test
