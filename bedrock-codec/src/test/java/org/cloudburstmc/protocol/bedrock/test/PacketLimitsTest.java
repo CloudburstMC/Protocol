@@ -121,6 +121,40 @@ class PacketLimitsTest extends PacketSerializationTest {
     }
 
     @Test
+    void readMapPreservesOrderAndUsesTheLastValueForRepeatedKeys() {
+        // An empty map, a singleton and three entries with the first key repeated.
+        buffer.writeByte(0);
+        buffer.writeBytes(ByteBufUtil.decodeHexDump("01070178"));
+        buffer.writeBytes(ByteBufUtil.decodeHexDump("03090161020162090163"));
+        Map<Integer, String> empty = helper.readMap(buffer, VarInts::readUnsignedInt, helper::readString);
+        assertTrue(empty.isEmpty());
+        assertThrows(UnsupportedOperationException.class, () -> empty.put(1, "x"));
+
+        Map<Integer, String> single = helper.readMap(buffer, VarInts::readUnsignedInt, helper::readString);
+        assertEquals(Collections.singletonMap(7, "x"), single);
+        assertThrows(UnsupportedOperationException.class, () -> single.remove(7));
+
+        Map<Integer, String> values = helper.readMap(buffer, VarInts::readUnsignedInt, helper::readString, 3);
+        assertEquals(Arrays.asList(9, 2), new ArrayList<>(values.keySet()));
+        assertEquals(Arrays.asList("c", "b"), new ArrayList<>(values.values()));
+        assertThrows(UnsupportedOperationException.class, () -> values.put(9, "x"));
+        assertFalse(buffer.isReadable());
+    }
+
+    @Test
+    void readMapChecksConfiguredAndFieldLimitsBeforeReadingEntries() {
+        buffer.writeBytes(ByteBufUtil.decodeHexDump("0200000100"));
+        helper.setEncodingSettings(EncodingSettings.SERVER.toBuilder().maxListSize(1).build());
+        assertThrows(IllegalArgumentException.class, () -> helper.readMap(buffer, VarInts::readUnsignedInt, helper::readString, 2));
+        assertEquals(1, buffer.readerIndex());
+
+        helper.setEncodingSettings(EncodingSettings.UNLIMITED);
+        buffer.readerIndex(0);
+        assertThrows(IllegalArgumentException.class, () -> helper.readMap(buffer, VarInts::readUnsignedInt, helper::readString, 1));
+        assertEquals(1, buffer.readerIndex());
+    }
+
+    @Test
     void catalogRejectsACountThatCannotFitTheMapEntries() {
         // One pack with a UUID, four empty strings, three flags and no setting definitions.
         buffer.writeByte(1);

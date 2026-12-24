@@ -34,7 +34,9 @@ import org.cloudburstmc.protocol.common.util.VarInts;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -117,6 +119,38 @@ public interface BedrockCodecHelper {
         for (int i = 0; i < size; i++) {
             values.add(reader.apply(buffer, this));
         }
+    }
+
+    /** Reads an unmodifiable map in wire order. Each key and value must occupy at least one byte. */
+    default <K, V> Map<K, V> readMap(ByteBuf buffer, Function<ByteBuf, K> keyReader, Function<ByteBuf, V> valueReader) {
+        return readMap(buffer, keyReader, valueReader, 0);
+    }
+
+    /**
+     * Reads a VarInt-prefixed map, checking both the field and configured limits before allocation.
+     * Repeated keys keep their original position and take the last value.
+     */
+    default <K, V> Map<K, V> readMap(ByteBuf buffer, Function<ByteBuf, K> keyReader,
+                                     Function<ByteBuf, V> valueReader, int maxLength) {
+        int size = readCollectionSize(buffer, maxLength);
+        if (size == 0) {
+            return Collections.emptyMap();
+        }
+        if (size > buffer.readableBytes() / 2) {
+            throw new IllegalArgumentException("Invalid map length " + size);
+        }
+        if (size == 1) {
+            K key = keyReader.apply(buffer);
+            return Collections.singletonMap(key, valueReader.apply(buffer));
+        }
+        // Account for LinkedHashMap's default load factor to avoid resizing during decode.
+        int capacity = (int) Math.ceil(size / 0.75d);
+        Map<K, V> values = new LinkedHashMap<>(capacity);
+        for (int i = 0; i < size; i++) {
+            K key = keyReader.apply(buffer);
+            values.put(key, valueReader.apply(buffer));
+        }
+        return Collections.unmodifiableMap(values);
     }
 
     // Array serialization (with helper)

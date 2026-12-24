@@ -25,10 +25,15 @@ abstract class PacketSerializationTest {
     }
 
     BedrockPacket roundTrip(BedrockPacket packet) throws Exception {
+        return roundTrip(codec, packet);
+    }
+
+    BedrockPacket roundTrip(BedrockCodec version, BedrockPacket packet) throws Exception {
+        BedrockCodecHelper versionHelper = version == codec ? helper : version.createHelper();
         buffer.clear();
-        int id = codec.getPacketDefinition(packet.getClass()).getId();
-        codec.tryEncode(helper, buffer, packet);
-        BedrockPacket decoded = codec.tryDecode(helper, buffer, id);
+        int id = version.getPacketDefinition(packet.getClass()).getId();
+        version.tryEncode(versionHelper, buffer, packet);
+        BedrockPacket decoded = version.tryDecode(versionHelper, buffer, id);
         assertEquals(packet, decoded);
         assertFalse(buffer.isReadable());
         return decoded;

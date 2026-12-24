@@ -2,8 +2,7 @@ package org.cloudburstmc.protocol.bedrock.test;
 
 import io.netty.buffer.ByteBufUtil;
 import org.cloudburstmc.math.vector.Vector3f;
-import org.cloudburstmc.protocol.bedrock.codec.BedrockCodec;
-import org.cloudburstmc.protocol.bedrock.codec.BedrockCodecHelper;
+import org.cloudburstmc.protocol.bedrock.codec.v2193.Bedrock_v2193;
 import org.cloudburstmc.protocol.bedrock.codec.v2225.Bedrock_v2225;
 import org.cloudburstmc.protocol.bedrock.codec.v2259.Bedrock_v2259;
 import org.cloudburstmc.protocol.bedrock.codec.v2272.Bedrock_v2272;
@@ -16,6 +15,7 @@ import org.cloudburstmc.protocol.bedrock.data.ShiftCollection;
 import org.cloudburstmc.protocol.bedrock.data.RemotePackSettingsPack.*;
 import org.cloudburstmc.protocol.bedrock.data.attributelayer.*;
 import org.cloudburstmc.protocol.bedrock.data.camera.CameraEase;
+import org.cloudburstmc.protocol.bedrock.data.sound.SoundAttachOptions;
 import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.junit.jupiter.api.Test;
 
@@ -99,7 +99,7 @@ class PacketLayoutTest extends PacketSerializationTest {
     }
 
     @Test
-    void fadeOut() throws Exception {
+    void audioUsesTheNestedSoundLayoutForEachVersion() throws Exception {
         ClientboundPlayAudioContentPacket packet = new ClientboundPlayAudioContentPacket();
         packet.setSharedMetadata("");
         packet.setPlaybackContent("");
@@ -108,14 +108,11 @@ class PacketLayoutTest extends PacketSerializationTest {
         sound.setSound("test");
         sound.setPosition(Vector3f.ZERO);
         packet.setPlaySound(sound);
-        for (BedrockCodec legacy : Arrays.asList(Bedrock_v2225.CODEC, Bedrock_v2259.CODEC)) {
-            BedrockCodecHelper legacyHelper = legacy.createHelper();
-            legacy.tryEncode(legacyHelper, buffer, packet);
-            int id = legacy.getPacketDefinition(ClientboundPlayAudioContentPacket.class).getId();
-            assertEquals(packet, legacy.tryDecode(legacyHelper, buffer, id));
-            assertFalse(buffer.isReadable());
-            buffer.clear();
-        }
+        roundTrip(Bedrock_v2225.CODEC, packet);
+
+        sound.setStartDelaySeconds(0.5f);
+        sound.setSoundAttachOptions(new SoundAttachOptions(42));
+        roundTrip(Bedrock_v2259.CODEC, packet);
         roundTrip(packet);
         packet.setFadeOutSeconds(1.5f);
         roundTrip(packet);
@@ -155,7 +152,8 @@ class PacketLayoutTest extends PacketSerializationTest {
         for (Map.Entry<String, Object> entry : values.entrySet()) {
             change.setPackSettingName(entry.getKey());
             change.setPackSettingValue(entry.getValue());
-            ServerboundPackSettingChangePacket decoded = (ServerboundPackSettingChangePacket) roundTrip(change);
+            roundTrip(change);
+            ServerboundPackSettingChangePacket decoded = (ServerboundPackSettingChangePacket) roundTrip(Bedrock_v2193.CODEC, change);
             if (decoded.getPackSettingValue() instanceof List) {
                 ((List<?>) decoded.getPackSettingValue()).clear();
             }

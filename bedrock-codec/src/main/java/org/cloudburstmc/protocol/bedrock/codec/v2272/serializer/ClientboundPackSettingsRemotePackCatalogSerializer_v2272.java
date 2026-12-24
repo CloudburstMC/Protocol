@@ -3,16 +3,17 @@ package org.cloudburstmc.protocol.bedrock.codec.v2272.serializer;
 import io.netty.buffer.ByteBuf;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockCodecHelper;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockPacketSerializer;
+import org.cloudburstmc.protocol.bedrock.codec.PackSettingValueCodec;
 import org.cloudburstmc.protocol.bedrock.data.RemotePackSettingsPack;
 import org.cloudburstmc.protocol.bedrock.data.RemotePackSettingsPack.*;
 import org.cloudburstmc.protocol.bedrock.packet.ClientboundPackSettingsRemotePackCatalogPacket;
 import org.cloudburstmc.protocol.common.util.VarInts;
 
-import java.util.*;
-import java.util.function.BiFunction;
-
-import static org.cloudburstmc.protocol.bedrock.codec.v2193.serializer.ServerboundPackSettingChangeSerializer_v2193.readSettingValue;
-import static org.cloudburstmc.protocol.bedrock.codec.v2193.serializer.ServerboundPackSettingChangeSerializer_v2193.writeSettingValue;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements BedrockPacketSerializer<ClientboundPackSettingsRemotePackCatalogPacket> {
     public static final ClientboundPackSettingsRemotePackCatalogSerializer_v2272 INSTANCE = new ClientboundPackSettingsRemotePackCatalogSerializer_v2272();
@@ -32,7 +33,7 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
             h.writeArray(buf, pack.getSettings(), this::writeSetting);
             h.writeArray(buf, pack.getValues().entrySet(), (b, entry) -> {
                 h.writeString(b, entry.getKey());
-                writeSettingValue(b, h, entry.getValue());
+                PackSettingValueCodec.write(b, h, entry.getValue());
             });
             h.writeArray(buf, pack.getLocalizationKeys(), (b, localization) -> {
                 h.writeString(b, localization.getLocKey());
@@ -56,7 +57,7 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
             boolean locked = buf.readBoolean();
             boolean addon = buf.readBoolean();
             List<Setting> settings = h.readList(buf, this::readSetting);
-            Map<String, Object> values = readMap(buf, h, this::readCatalogValue);
+            Map<String, Object> values = h.readMap(buf, h::readString, b -> readCatalogValue(b, h));
             List<Localization> keys = h.readList(buf, this::readLocalization);
             return new RemotePackSettingsPack(id, version, contentId, name, description, marketplace,
                     locked, addon, settings, values, keys);
@@ -65,40 +66,17 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
 
     private Localization readLocalization(ByteBuf buf, BedrockCodecHelper helper) {
         String key = helper.readString(buf);
-        Map<String, String> translations = readMap(buf, helper, (b, h) -> h.readString(b));
+        Map<String, String> translations = helper.readMap(buf, helper::readString, helper::readString);
         return new Localization(key, translations);
     }
 
     private Object readCatalogValue(ByteBuf buf, BedrockCodecHelper helper) {
-        Object value = readSettingValue(buf, helper);
+        Object value = PackSettingValueCodec.read(buf, helper);
         // The shared setting-change reader returns mutable lists for existing packet consumers.
         if (value instanceof List) {
             return Collections.unmodifiableList((List<?>) value);
         }
         return value;
-    }
-
-    private <T> Map<String, T> readMap(ByteBuf buf, BedrockCodecHelper helper, BiFunction<ByteBuf, BedrockCodecHelper, T> reader) {
-        int size = helper.readCollectionSize(buf, 0);
-        if (size == 0) {
-            return Collections.emptyMap();
-        }
-        // Each key needs a length byte and each value needs at least a length or variant tag.
-        if (size > buf.readableBytes() / 2) {
-            throw new IllegalArgumentException("Invalid map length " + size);
-        }
-        if (size == 1) {
-            String key = helper.readString(buf);
-            return Collections.singletonMap(key, reader.apply(buf, helper));
-        }
-        // Account for LinkedHashMap's default load factor to avoid resizing during decode.
-        int capacity = (int) Math.ceil(size / 0.75d);
-        Map<String, T> result = new LinkedHashMap<>(capacity);
-        for (int i = 0; i < size; i++) {
-            String key = helper.readString(buf);
-            result.put(key, reader.apply(buf, helper));
-        }
-        return Collections.unmodifiableMap(result);
     }
 
     // Each definition carries both a variant index and the setting's type name.
