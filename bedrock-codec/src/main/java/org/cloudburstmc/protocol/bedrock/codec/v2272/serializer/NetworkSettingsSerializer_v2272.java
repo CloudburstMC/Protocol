@@ -3,29 +3,20 @@ package org.cloudburstmc.protocol.bedrock.codec.v2272.serializer;
 import io.netty.buffer.ByteBuf;
 import org.cloudburstmc.protocol.bedrock.codec.v2259.serializer.NetworkSettingsSerializer_v2259;
 import org.cloudburstmc.protocol.bedrock.data.PacketCompressionAlgorithm;
+import org.cloudburstmc.protocol.common.util.TypeMap;
 
 public class NetworkSettingsSerializer_v2272 extends NetworkSettingsSerializer_v2259 {
     public static final NetworkSettingsSerializer_v2272 INSTANCE = new NetworkSettingsSerializer_v2272();
 
-    @Override
-    protected int getAlgorithmId(PacketCompressionAlgorithm algorithm) {
-        if (algorithm == PacketCompressionAlgorithm.ZSTD) {
-            return 2;
-        }
-        if (algorithm == PacketCompressionAlgorithm.NONE) {
-            return 0xffff;
-        }
-        return super.getAlgorithmId(algorithm);
-    }
+    private static final TypeMap<PacketCompressionAlgorithm> ALGORITHMS = TypeMap.builder(PacketCompressionAlgorithm.class)
+            .insert(0, PacketCompressionAlgorithm.ZLIB)
+            .insert(1, PacketCompressionAlgorithm.SNAPPY)
+            .insert(2, PacketCompressionAlgorithm.ZSTD)
+            .insert(0xffff, PacketCompressionAlgorithm.NONE)
+            .build();
 
     @Override
-    protected PacketCompressionAlgorithm getAlgorithm(int id) {
-        if (id == 2) {
-            return PacketCompressionAlgorithm.ZSTD;
-        }
-        if (id == 0xffff) {
-            return PacketCompressionAlgorithm.NONE;
-        }
-        return super.getAlgorithm(id);
+    protected TypeMap<PacketCompressionAlgorithm> getAlgorithms() {
+        return ALGORITHMS;
     }
 }

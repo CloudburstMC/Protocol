@@ -49,7 +49,7 @@ public class ClientboundAttributeLayerSyncSerializer_v2272 extends ClientboundAt
     }
 
     @Override
-    protected AttributeData readAttributeData(ByteBuf buf, BedrockCodecHelper helper, int type) {
+    protected AttributeData readAttributePayload(ByteBuf buf, BedrockCodecHelper helper, int type) {
         if (type == 4) {
             return LightingAttributeData.builder()
                     .sunIlluminance(helper.readOptional(buf, null, ByteBuf::readFloatLE))
@@ -81,35 +81,14 @@ public class ClientboundAttributeLayerSyncSerializer_v2272 extends ClientboundAt
                     .operation(CompositeAttributeOperation.valueOf(helper.readString(buf).toUpperCase(Locale.ROOT)))
                     .build();
         }
-        return super.readAttributeData(buf, helper, type);
+        return super.readAttributePayload(buf, helper, type);
     }
 
     private void writeRgb(ByteBuf buf, BedrockCodecHelper helper, Color255RGB color) {
-        if (color instanceof ColorAttributeData.StringColor) {
-            VarInts.writeUnsignedInt(buf, 0);
-            helper.writeString(buf, ((ColorAttributeData.StringColor) color).getValue());
-        } else if (color instanceof ColorAttributeData.ArrayColor) {
-            int[] components = ((ColorAttributeData.ArrayColor) color).getValue();
-            if (components.length != 3) {
-                throw new IllegalArgumentException("Expected three RGB components");
-            }
-            VarInts.writeUnsignedInt(buf, 1);
-            for (int component : components) {
-                buf.writeIntLE(component);
-            }
-        } else {
-            throw new IllegalArgumentException("Unknown RGB color " + color);
-        }
+        writeColor255(buf, helper, color, 3);
     }
 
     private Color255RGB readRgb(ByteBuf buf, BedrockCodecHelper helper) {
-        int type = VarInts.readUnsignedInt(buf);
-        if (type == 0) {
-            return new ColorAttributeData.StringColor(helper.readString(buf));
-        }
-        if (type == 1) {
-            return new ColorAttributeData.ArrayColor(new int[]{buf.readIntLE(), buf.readIntLE(), buf.readIntLE()});
-        }
-        throw new IllegalArgumentException("Unknown RGB type " + type);
+        return (Color255RGB) readColor255(buf, helper, 3);
     }
 }

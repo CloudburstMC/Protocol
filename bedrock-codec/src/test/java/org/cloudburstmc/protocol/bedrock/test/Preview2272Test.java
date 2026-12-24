@@ -110,6 +110,8 @@ class Preview2272Test {
                 .ambientColor(new ColorAttributeData.ArrayColor(new int[]{1, 2, 3})).build());
         attributes.check(AtmosphereAttributeData.builder().skyZenithColor(new ColorAttributeData.StringColor("#123456"))
                 .operation(CompositeAttributeOperation.ALPHA_BLEND).build());
+        attributes.check(new ColorAttributeData(new ColorAttributeData.ArrayColor(new int[]{1, 2, 3, 4}),
+                ColorAttributeData.Operation.ALPHA_BLEND));
         attributes.check(new StringAttributeData("test", StringAttributeData.Operation.OVERRIDE));
     }
 
@@ -174,6 +176,14 @@ class Preview2272Test {
         packet.getPacks().add(new RemotePackSettingsPack(new UUID(1, 2), "1.0.0", "content", "name", "pack",
                 true, false, true, settings, values, Collections.singletonMap("key", Collections.singletonMap("en_US", "value"))));
         roundTrip(packet);
+
+        ServerboundPackSettingChangePacket change = new ServerboundPackSettingChangePacket();
+        change.setPackId(packet.getPacks().get(0).getPackId());
+        for (Map.Entry<String, Object> entry : values.entrySet()) {
+            change.setPackSettingName(entry.getKey());
+            change.setPackSettingValue(entry.getValue());
+            roundTrip(change);
+        }
     }
 
     @Test

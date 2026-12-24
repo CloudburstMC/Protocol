@@ -11,6 +11,9 @@ import org.cloudburstmc.protocol.common.util.VarInts;
 import java.util.*;
 import java.util.function.Function;
 
+import static org.cloudburstmc.protocol.bedrock.codec.v2193.serializer.ServerboundPackSettingChangeSerializer_v2193.readSettingValue;
+import static org.cloudburstmc.protocol.bedrock.codec.v2193.serializer.ServerboundPackSettingChangeSerializer_v2193.writeSettingValue;
+
 public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements BedrockPacketSerializer<ClientboundPackSettingsRemotePackCatalogPacket> {
     public static final ClientboundPackSettingsRemotePackCatalogSerializer_v2272 INSTANCE = new ClientboundPackSettingsRemotePackCatalogSerializer_v2272();
     private static final List<String> TYPES = Arrays.asList("label", "slider", "toggle", "dropdown", "multiselect");
@@ -29,7 +32,7 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
             h.writeArray(buf, pack.getSettings(), this::writeSetting);
             h.writeArray(buf, pack.getValues().entrySet(), (b, entry) -> {
                 h.writeString(b, entry.getKey());
-                writeValue(b, h, entry.getValue());
+                writeSettingValue(b, h, entry.getValue());
             });
             h.writeArray(buf, pack.getLocalizationKeys().entrySet(), (b, entry) -> {
                 h.writeString(b, entry.getKey());
@@ -54,7 +57,7 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
             boolean addon = buf.readBoolean();
             List<Setting> settings = new ArrayList<>();
             h.readArray(buf, settings, this::readSetting);
-            Map<String, Object> values = readMap(buf, h, b -> readValue(b, h));
+            Map<String, Object> values = readMap(buf, h, b -> readSettingValue(b, h));
             Map<String, Map<String, String>> keys = readMap(buf, h, b -> readMap(b, h, h::readString));
             return new RemotePackSettingsPack(id, version, contentId, name, description, marketplace,
                     locked, addon, settings, values, keys);
@@ -64,7 +67,8 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
     private <T> Map<String, T> readMap(ByteBuf buf, BedrockCodecHelper helper, Function<ByteBuf, T> reader) {
         Map<String, T> result = new LinkedHashMap<>();
         int size = VarInts.readUnsignedInt(buf);
-        if (size < 0 || size > buf.readableBytes()) {
+        int limit = helper.getEncodingSettings().maxListSize();
+        if (size < 0 || size > buf.readableBytes() || (limit > 0 && size > limit)) {
             throw new IllegalArgumentException("Invalid map length " + size);
         }
         for (int i = 0; i < size; i++) {
@@ -74,6 +78,7 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
         return result;
     }
 
+    // Each definition carries both a variant index and the setting's type name.
     private void writeSetting(ByteBuf buf, BedrockCodecHelper h, Setting setting) {
         if (setting instanceof Label) {
             Label value = (Label) setting;
@@ -103,10 +108,7 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
             h.writeString(buf, "dropdown");
             h.writeString(buf, value.getName());
             h.writeString(buf, value.getText());
-            h.writeArray(buf, value.getOptions(), (b, option) -> {
-                h.writeString(b, option.getName());
-                h.writeString(b, option.getText());
-            });
+            h.writeArray(buf, value.getOptions(), this::writeOption);
             h.writeString(buf, value.getDefaultValue());
         } else if (setting instanceof MultiSelect) {
             MultiSelect value = (MultiSelect) setting;
@@ -114,10 +116,7 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
             h.writeString(buf, "multiselect");
             h.writeString(buf, value.getName());
             h.writeString(buf, value.getText());
-            h.writeArray(buf, value.getOptions(), (b, option) -> {
-                h.writeString(b, option.getName());
-                h.writeString(b, option.getText());
-            });
+            h.writeArray(buf, value.getOptions(), this::writeOption);
             h.writeArray(buf, value.getDefaults(), h::writeString);
             h.writeOptionalNull(buf, value.getSelectionText(), h::writeString);
         } else {
@@ -167,6 +166,11 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
         }
     }
 
+    private void writeOption(ByteBuf buf, BedrockCodecHelper helper, Option option) {
+        helper.writeString(buf, option.getName());
+        helper.writeString(buf, option.getText());
+    }
+
     private List<Option> readOptions(ByteBuf buf, BedrockCodecHelper helper) {
         List<Option> options = new ArrayList<>();
         helper.readArray(buf, options, (b, h) -> new Option(h.readString(b), h.readString(b)), 20);
@@ -177,44 +181,5 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
         List<String> strings = new ArrayList<>();
         helper.readArray(buf, strings, helper::readString, limit);
         return strings;
-    }
-
-    private void writeValue(ByteBuf buf, BedrockCodecHelper helper, Object value) {
-        if (value instanceof Float) {
-            VarInts.writeUnsignedInt(buf, 0);
-            buf.writeFloatLE((Float) value);
-        } else if (value instanceof Boolean) {
-            VarInts.writeUnsignedInt(buf, 1);
-            buf.writeBoolean((Boolean) value);
-        } else if (value instanceof String) {
-            VarInts.writeUnsignedInt(buf, 2);
-            helper.writeString(buf, (String) value);
-        } else if (value instanceof List) {
-            VarInts.writeUnsignedInt(buf, 3);
-            helper.writeArray(buf, (List<?>) value, (b, item) -> helper.writeString(b, (String) item));
-        } else {
-            throw new IllegalArgumentException("Unknown pack setting value " + value);
-        }
-    }
-
-    private Object readValue(ByteBuf buf, BedrockCodecHelper helper) {
-        int type = VarInts.readUnsignedInt(buf);
-        switch (type) {
-            case 0: {
-                return buf.readFloatLE();
-            }
-            case 1: {
-                return buf.readBoolean();
-            }
-            case 2: {
-                return helper.readString(buf);
-            }
-            case 3: {
-                return readStrings(buf, helper, 20);
-            }
-            default: {
-                throw new IllegalArgumentException("Unknown pack setting value type " + type);
-            }
-        }
     }
 }

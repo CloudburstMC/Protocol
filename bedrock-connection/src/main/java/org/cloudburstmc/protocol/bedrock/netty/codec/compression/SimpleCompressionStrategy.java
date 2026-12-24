@@ -39,13 +39,16 @@ public class SimpleCompressionStrategy implements CompressionStrategy {
 
     @Override
     public BatchCompression getCompression(CompressionAlgorithm algorithm) {
-        if (algorithm == PacketCompressionAlgorithm.ZSTD && this.compression.getAlgorithm() != algorithm) {
-            throw new IllegalArgumentException("Zstd was not negotiated");
-        }
         if (algorithm == PacketCompressionAlgorithm.ZLIB) {
             return this.zlib;
         } else if (algorithm == PacketCompressionAlgorithm.SNAPPY) {
             return this.snappy;
+        } else if (algorithm == PacketCompressionAlgorithm.ZSTD) {
+            // A decoder must see the stream from its first batch.
+            if (this.compression.getAlgorithm() != PacketCompressionAlgorithm.ZSTD) {
+                throw new IllegalArgumentException("Zstd was not negotiated");
+            }
+            return this.compression;
         } else if (algorithm == PacketCompressionAlgorithm.NONE) {
             return this.none;
         }

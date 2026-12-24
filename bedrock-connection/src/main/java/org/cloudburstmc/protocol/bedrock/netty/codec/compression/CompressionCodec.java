@@ -26,10 +26,7 @@ public class CompressionCodec extends MessageToMessageCodec<BedrockBatchWrapper,
             throw new IllegalStateException("Batch was not encoded before");
         }
 
-        // Zstd frames depend on the outbound connection history, even for unchanged packets.
-        if (msg.getCompressed() != null && !msg.isModified()
-                && msg.getAlgorithm() != PacketCompressionAlgorithm.ZSTD
-                && this.strategy.getDefaultCompression().getAlgorithm() != PacketCompressionAlgorithm.ZSTD) {
+        if (msg.getCompressed() != null && !msg.isModified() && canPassThrough(msg)) {
             this.onPassedThrough(ctx, msg);
             out.add(msg.retain());
             return;
@@ -77,6 +74,13 @@ public class CompressionCodec extends MessageToMessageCodec<BedrockBatchWrapper,
         msg.setUncompressed(compression.decode(ctx, compressed.slice()));
         this.onDecompressed(ctx, msg);
         out.add(msg.retain());
+    }
+
+    private boolean canPassThrough(BedrockBatchWrapper msg) {
+        // A proxy cannot reuse bytes from another connection's Zstd history.
+        // Recompress the original payload whenever either side uses a stream.
+        return msg.getAlgorithm() != PacketCompressionAlgorithm.ZSTD
+                && this.strategy.getDefaultCompression().getAlgorithm() != PacketCompressionAlgorithm.ZSTD;
     }
 
     protected void onPassedThrough(ChannelHandlerContext ctx, BedrockBatchWrapper msg) {

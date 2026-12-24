@@ -18,28 +18,7 @@ public class ServerboundPackSettingChangeSerializer_v2193 extends ServerboundPac
         helper.writeUuid(buffer, packet.getPackId());
         helper.writeString(buffer, packet.getPackSettingName());
 
-        Object value = packet.getPackSettingValue();
-
-        int type = value instanceof Float ? 0 : value instanceof Boolean ? 1 : value instanceof String ? 2 : value instanceof List ? 3 : -1;
-
-        VarInts.writeUnsignedInt(buffer, type);
-
-        switch (type) {
-            case 0:
-                buffer.writeFloatLE((float) value);
-                break;
-            case 1:
-                buffer.writeBoolean((boolean) value);
-                break;
-            case 2:
-                helper.writeString(buffer, (String) value);
-                break;
-            case 3:
-                helper.writeArray(buffer, (List) value, helper::writeString);
-                break;
-            default:
-                throw new IllegalStateException("Invalid pack setting type");
-        }
+        writeSettingValue(buffer, helper, packet.getPackSettingValue());
     }
 
     @Override
@@ -47,25 +26,47 @@ public class ServerboundPackSettingChangeSerializer_v2193 extends ServerboundPac
         packet.setPackId(helper.readUuid(buffer));
         packet.setPackSettingName(helper.readStringMaxLen(buffer, 128));
 
-        int type = VarInts.readUnsignedInt(buffer);
+        packet.setPackSettingValue(readSettingValue(buffer, helper));
+    }
 
+    public static void writeSettingValue(ByteBuf buf, BedrockCodecHelper helper, Object value) {
+        if (value instanceof Float) {
+            VarInts.writeUnsignedInt(buf, 0);
+            buf.writeFloatLE((Float) value);
+        } else if (value instanceof Boolean) {
+            VarInts.writeUnsignedInt(buf, 1);
+            buf.writeBoolean((Boolean) value);
+        } else if (value instanceof String) {
+            VarInts.writeUnsignedInt(buf, 2);
+            helper.writeString(buf, (String) value);
+        } else if (value instanceof List) {
+            VarInts.writeUnsignedInt(buf, 3);
+            helper.writeArray(buf, (List<?>) value, (b, item) -> helper.writeString(b, (String) item));
+        } else {
+            throw new IllegalStateException("Unknown pack setting value " + value);
+        }
+    }
+
+    public static Object readSettingValue(ByteBuf buf, BedrockCodecHelper helper) {
+        int type = VarInts.readUnsignedInt(buf);
         switch (type) {
-            case 0:
-                packet.setPackSettingValue(buffer.readFloatLE());
-                break;
-            case 1:
-                packet.setPackSettingValue(buffer.readBoolean());
-                break;
-            case 2:
-                packet.setPackSettingValue(helper.readString(buffer));
-                break;
-            case 3:
-                List<String> list = new ArrayList<>();
-                helper.readArray(buffer, list, helper::readString);
-                packet.setPackSettingValue(list);
-                break;
-            default:
-                throw new IllegalStateException("Invalid pack setting type");
+            case 0: {
+                return buf.readFloatLE();
+            }
+            case 1: {
+                return buf.readBoolean();
+            }
+            case 2: {
+                return helper.readString(buf);
+            }
+            case 3: {
+                List<String> values = new ArrayList<>();
+                helper.readArray(buf, values, helper::readString);
+                return values;
+            }
+            default: {
+                throw new IllegalStateException("Unknown pack setting value type " + type);
+            }
         }
     }
 }

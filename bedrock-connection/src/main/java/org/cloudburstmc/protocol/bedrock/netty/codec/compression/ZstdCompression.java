@@ -1,6 +1,7 @@
 package org.cloudburstmc.protocol.bedrock.netty.codec.compression;
 
 import com.github.luben.zstd.EndDirective;
+import com.github.luben.zstd.Zstd;
 import com.github.luben.zstd.ZstdCompressCtx;
 import com.github.luben.zstd.ZstdInputStreamNoFinalizer;
 import io.netty.buffer.ByteBuf;
@@ -21,6 +22,7 @@ import java.nio.ByteBuffer;
  * Only flush between batches. Ending the frame would discard the shared history.
  */
 public final class ZstdCompression implements BatchCompression {
+    // Bedrock v2272 caps the window at 32 KiB. Zstd takes the base-2 logarithm in bytes.
     private static final int WINDOW_LOG = 15;
     private static final int MAX_DECOMPRESSED_BYTES = Integer.getInteger("bedrock.maxDecompressedBytes", 10 * 1024 * 1024);
     private static final AttributeKey<ZstdCompressCtx> ENCODER = AttributeKey.valueOf(ZstdCompression.class, "encoder");
@@ -28,7 +30,7 @@ public final class ZstdCompression implements BatchCompression {
 
     @Getter
     @Setter
-    private int level = 3;
+    private int level = 3; // Zstd default. Defer native initialization until a peer negotiates Zstd.
 
     @Override
     public ByteBuf encode(ChannelHandlerContext ctx, ByteBuf msg) {
@@ -42,7 +44,7 @@ public final class ZstdCompression implements BatchCompression {
         }
 
         ByteBuffer src = msg.nioBuffer();
-        ByteBuf out = ctx.alloc().ioBuffer(msg.readableBytes() + 64);
+        ByteBuf out = ctx.alloc().ioBuffer((int) Zstd.compressBound(msg.readableBytes()));
         try {
             boolean flushed;
             do {
@@ -75,9 +77,11 @@ public final class ZstdCompression implements BatchCompression {
         return PacketCompressionAlgorithm.ZSTD;
     }
 
+    // Give the continuous decoder one batch at a time. EOF on this input means
+    // the batch was drained. The Zstd stream stays open until the channel closes.
     private static final class Decoder extends FilterInputStream {
         private final ZstdInputStreamNoFinalizer stream;
-        private final byte[] scratch = new byte[8192];
+        private final byte[] scratch = new byte[8 * 1024];
 
         Decoder() throws IOException {
             super(null);

@@ -8,10 +8,13 @@ public class ColorAttributeData implements AttributeData {
     Color255RGBA value;
     Operation operation;
 
-    public interface Color255RGB {
+    public interface Color255 {
     }
 
-    public interface Color255RGBA {
+    public interface Color255RGB extends Color255 {
+    }
+
+    public interface Color255RGBA extends Color255 {
     }
 
     @Value
