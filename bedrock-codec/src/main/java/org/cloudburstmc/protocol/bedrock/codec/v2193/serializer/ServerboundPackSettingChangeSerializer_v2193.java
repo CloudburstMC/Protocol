@@ -6,7 +6,6 @@ import org.cloudburstmc.protocol.bedrock.codec.v844.serializer.ServerboundPackSe
 import org.cloudburstmc.protocol.bedrock.packet.ServerboundPackSettingChangePacket;
 import org.cloudburstmc.protocol.common.util.VarInts;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class ServerboundPackSettingChangeSerializer_v2193 extends ServerboundPackSettingChangeSerializer_v844 {
@@ -60,9 +59,7 @@ public class ServerboundPackSettingChangeSerializer_v2193 extends ServerboundPac
                 return helper.readString(buf);
             }
             case 3: {
-                List<String> values = new ArrayList<>();
-                helper.readArray(buf, values, helper::readString);
-                return values;
+                return helper.readStringList(buf);
             }
             default: {
                 throw new IllegalStateException("Unknown pack setting value type " + type);

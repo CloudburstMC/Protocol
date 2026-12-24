@@ -37,7 +37,7 @@ public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
 
     @Override
     public void writeFullContainerName(ByteBuf buffer, FullContainerName name) {
-        if (name.getContainer() != null) {
+        if (name.isContainerKnown()) {
             super.writeFullContainerName(buffer, name);
         } else {
             buffer.writeByte(name.getUnknownContainerId());
@@ -47,7 +47,7 @@ public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
 
     // FullContainerName permits unknown IDs, but stack requests and responses require a known container.
     private static void checkStackContainer(FullContainerName name) {
-        if (name.getContainer() == null) {
+        if (!name.isContainerKnown()) {
             throw new IllegalArgumentException("Unknown item stack container " + name.getUnknownContainerId());
         }
     }
@@ -93,8 +93,8 @@ public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
     @Override
     public void writePlayerAbilities(ByteBuf buffer, PlayerAbilityHolder holder) {
         buffer.writeLongLE(holder.getUniqueEntityId());
-        buffer.writeByte(holder.getPlayerPermission() == null ? holder.getUnknownPlayerPermissionId() : holder.getPlayerPermission().ordinal());
-        buffer.writeByte(holder.getCommandPermission() == null ? holder.getUnknownCommandPermissionId() : holder.getCommandPermission().ordinal());
+        buffer.writeByte(holder.isPlayerPermissionKnown() ? holder.getPlayerPermission().ordinal() : holder.getUnknownPlayerPermissionId());
+        buffer.writeByte(holder.isCommandPermissionKnown() ? holder.getCommandPermission().ordinal() : holder.getUnknownCommandPermissionId());
         this.writeArray(buffer, holder.getAbilityLayers(), this::writeAbilityLayer);
     }
 
@@ -116,7 +116,7 @@ public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
         writeVector3f(buf, args.getOffset());
         buf.writeFloatLE(args.getRotation());
         buf.writeFloatLE(args.getRotationLimit());
-        buf.writeByte(args.getEmoteType() == null ? args.getUnknownEmoteTypeId() : args.getEmoteType().ordinal());
+        buf.writeByte(args.isEmoteTypeKnown() ? args.getEmoteType().ordinal() : args.getUnknownEmoteTypeId());
         buf.writeLongLE(args.getBlockType());
         writeUuid(buf, args.getPackId());
     }

@@ -66,12 +66,12 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
     }
 
     private <T> Map<String, T> readMap(ByteBuf buf, BedrockCodecHelper helper, Function<ByteBuf, T> reader) {
-        Map<String, T> result = new LinkedHashMap<>();
         int size = VarInts.readUnsignedInt(buf);
         int limit = helper.getEncodingSettings().maxListSize();
         if (size < 0 || size > buf.readableBytes() || (limit > 0 && size > limit)) {
             throw new IllegalArgumentException("Invalid map length " + size);
         }
+        Map<String, T> result = new LinkedHashMap<>(size);
         for (int i = 0; i < size; i++) {
             String key = helper.readString(buf);
             result.put(key, reader.apply(buf));
@@ -158,7 +158,7 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
                 return new MultiSelect(h.readString(buf),
                         h.readString(buf),
                         readOptions(buf, h),
-                        readStrings(buf, h, 20),
+                        h.readStringList(buf, 20),
                         h.readOptional(buf, null, h::readString));
             }
             default: {
@@ -174,13 +174,9 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
 
     private List<Option> readOptions(ByteBuf buf, BedrockCodecHelper helper) {
         List<Option> options = new ArrayList<>();
-        helper.readArray(buf, options, (b, h) -> new Option(h.readString(b), h.readString(b)), 20);
+        int limit = helper.getEncodingSettings().maxListSize();
+        helper.readArray(buf, options, (b, h) -> new Option(h.readString(b), h.readString(b)),
+                limit > 0 ? Math.min(limit, 20) : 20);
         return options;
-    }
-
-    private List<String> readStrings(ByteBuf buf, BedrockCodecHelper helper, int limit) {
-        List<String> strings = new ArrayList<>();
-        helper.readArray(buf, strings, helper::readString, limit);
-        return strings;
     }
 }

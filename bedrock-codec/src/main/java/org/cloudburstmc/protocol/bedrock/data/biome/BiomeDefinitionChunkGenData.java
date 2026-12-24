@@ -1,9 +1,7 @@
 package org.cloudburstmc.protocol.bedrock.data.biome;
 
 import lombok.AllArgsConstructor;
-import lombok.RequiredArgsConstructor;
 import lombok.Value;
-import lombok.experimental.NonFinal;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.protocol.bedrock.data.VillageType;
 
@@ -11,7 +9,6 @@ import java.util.List;
 
 @Value
 @AllArgsConstructor
-@RequiredArgsConstructor
 public class BiomeDefinitionChunkGenData {
     @Nullable
     BiomeClimateData climate;
@@ -61,6 +58,28 @@ public class BiomeDefinitionChunkGenData {
     @Nullable
     BiomeSurfaceBuilderData subsurfaceBuilderData;
     /** Raw ID if the enum value is unknown since v2272. */
-    @NonFinal
+    @Nullable
     Integer unknownVillageTypeId;
+
+    public BiomeDefinitionChunkGenData(BiomeClimateData climate, List<BiomeConsolidatedFeatureData> consolidatedFeatures,
+                                       BiomeMountainParamsData mountainParams, BiomeSurfaceMaterialAdjustmentData surfaceMaterialAdjustment,
+                                       BiomeSurfaceMaterialData surfaceMaterial, boolean hasDefaultOverworldSurface,
+                                       boolean hasSwampSurface, boolean hasFrozenOceanSurface, boolean hasTheEndSurface,
+                                       BiomeMesaSurfaceData mesaSurface, BiomeCappedSurfaceData cappedSurface,
+                                       BiomeOverworldGenRulesData overworldGenRules, BiomeMultinoiseGenRulesData multinoiseGenRules,
+                                       BiomeLegacyWorldGenRulesData legacyWorldGenRules, List<BiomeReplacementData> biomeReplacements,
+                                       VillageType villageType, BiomeSurfaceBuilderData surfaceBuilderData,
+                                       BiomeSurfaceBuilderData subsurfaceBuilderData) {
+        this(climate, consolidatedFeatures, mountainParams, surfaceMaterialAdjustment, surfaceMaterial,
+                hasDefaultOverworldSurface, hasSwampSurface, hasFrozenOceanSurface, hasTheEndSurface, mesaSurface,
+                cappedSurface, overworldGenRules, multinoiseGenRules, legacyWorldGenRules, biomeReplacements,
+                villageType, surfaceBuilderData, subsurfaceBuilderData, null);
+    }
+
+    /**
+     * If the optional village type is absent, both the type and its raw ID are null.
+     */
+    public boolean isVillageTypeKnown() {
+        return villageType != null;
+    }
 }

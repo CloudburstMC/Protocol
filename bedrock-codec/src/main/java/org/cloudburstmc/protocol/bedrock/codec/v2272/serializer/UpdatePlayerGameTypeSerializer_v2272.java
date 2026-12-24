@@ -21,7 +21,7 @@ public class UpdatePlayerGameTypeSerializer_v2272 implements BedrockPacketSerial
 
     @Override
     public void serialize(ByteBuf buffer, BedrockCodecHelper helper, UpdatePlayerGameTypePacket packet) {
-        VarInts.writeInt(buffer, packet.getGameType() == null ? packet.getUnknownGameTypeId() : GAME_TYPES.getId(packet.getGameType()));
+        VarInts.writeInt(buffer, packet.isGameTypeKnown() ? GAME_TYPES.getId(packet.getGameType()) : packet.getUnknownGameTypeId());
         VarInts.writeLong(buffer, packet.getEntityId());
         VarInts.writeUnsignedLong(buffer, packet.getTick());
     }
@@ -30,7 +30,7 @@ public class UpdatePlayerGameTypeSerializer_v2272 implements BedrockPacketSerial
     public void deserialize(ByteBuf buffer, BedrockCodecHelper helper, UpdatePlayerGameTypePacket packet) {
         int id = VarInts.readInt(buffer);
         packet.setGameType(GAME_TYPES.getTypeUnsafe(id));
-        packet.setUnknownGameTypeId(packet.getGameType() == null ? id : null);
+        packet.setUnknownGameTypeId(packet.isGameTypeKnown() ? null : id);
         packet.setEntityId(VarInts.readLong(buffer));
         packet.setTick(VarInts.readUnsignedLong(buffer));
     }

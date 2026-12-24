@@ -14,28 +14,28 @@ public class SetPlayerInventoryOptionsSerializer_v2272 implements BedrockPacketS
 
     @Override
     public void serialize(ByteBuf buffer, BedrockCodecHelper helper, SetPlayerInventoryOptionsPacket packet) {
-        VarInts.writeInt(buffer, packet.getLeftTab() == null ? packet.getUnknownLeftTabId() : packet.getLeftTab().ordinal());
-        VarInts.writeInt(buffer, packet.getRightTab() == null ? packet.getUnknownRightTabId() : packet.getRightTab().ordinal());
+        VarInts.writeInt(buffer, packet.isLeftTabKnown() ? packet.getLeftTab().ordinal() : packet.getUnknownLeftTabId());
+        VarInts.writeInt(buffer, packet.isRightTabKnown() ? packet.getRightTab().ordinal() : packet.getUnknownRightTabId());
         buffer.writeBoolean(packet.isFiltering());
-        VarInts.writeInt(buffer, packet.getLayout() == null ? packet.getUnknownLayoutId() : packet.getLayout().ordinal());
-        VarInts.writeInt(buffer, packet.getCraftingLayout() == null ? packet.getUnknownCraftingLayoutId() : packet.getCraftingLayout().ordinal());
+        VarInts.writeInt(buffer, packet.isLayoutKnown() ? packet.getLayout().ordinal() : packet.getUnknownLayoutId());
+        VarInts.writeInt(buffer, packet.isCraftingLayoutKnown() ? packet.getCraftingLayout().ordinal() : packet.getUnknownCraftingLayoutId());
     }
 
     @Override
     public void deserialize(ByteBuf buffer, BedrockCodecHelper helper, SetPlayerInventoryOptionsPacket packet) {
         int leftTab = VarInts.readInt(buffer);
         packet.setLeftTab(lookup(InventoryTabLeft.VALUES, leftTab));
-        packet.setUnknownLeftTabId(packet.getLeftTab() == null ? leftTab : null);
+        packet.setUnknownLeftTabId(packet.isLeftTabKnown() ? null : leftTab);
         int rightTab = VarInts.readInt(buffer);
         packet.setRightTab(lookup(InventoryTabRight.VALUES, rightTab));
-        packet.setUnknownRightTabId(packet.getRightTab() == null ? rightTab : null);
+        packet.setUnknownRightTabId(packet.isRightTabKnown() ? null : rightTab);
         packet.setFiltering(buffer.readBoolean());
         int layout = VarInts.readInt(buffer);
         packet.setLayout(lookup(InventoryLayout.VALUES, layout));
-        packet.setUnknownLayoutId(packet.getLayout() == null ? layout : null);
+        packet.setUnknownLayoutId(packet.isLayoutKnown() ? null : layout);
         int craftingLayout = VarInts.readInt(buffer);
         packet.setCraftingLayout(lookup(InventoryLayout.VALUES, craftingLayout));
-        packet.setUnknownCraftingLayoutId(packet.getCraftingLayout() == null ? craftingLayout : null);
+        packet.setUnknownCraftingLayoutId(packet.isCraftingLayoutKnown() ? null : craftingLayout);
     }
 
     private static <T> T lookup(T[] values, int id) {

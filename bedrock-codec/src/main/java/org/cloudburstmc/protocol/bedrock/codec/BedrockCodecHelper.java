@@ -30,6 +30,7 @@ import org.cloudburstmc.protocol.common.NamedDefinition;
 import org.cloudburstmc.protocol.common.util.TriConsumer;
 import org.cloudburstmc.protocol.common.util.VarInts;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -172,6 +173,25 @@ public interface BedrockCodecHelper {
     String readStringMaxLen(ByteBuf buffer, int maxLength);
 
     void writeString(ByteBuf buffer, String string);
+
+    default List<String> readStringList(ByteBuf buffer) {
+        return readStringList(buffer, 0);
+    }
+
+    default List<String> readStringList(ByteBuf buffer, int maxLength) {
+        int size = VarInts.readUnsignedInt(buffer);
+        int limit = getEncodingSettings().maxListSize();
+        // Even an empty string needs a length byte. Validate the count before allocating the list.
+        if (size < 0 || size > buffer.readableBytes()
+                || (limit > 0 && size > limit) || (maxLength > 0 && size > maxLength)) {
+            throw new IllegalArgumentException("Invalid string list length " + size);
+        }
+        List<String> values = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            values.add(readString(buffer));
+        }
+        return values;
+    }
 
     UUID readUuid(ByteBuf buffer);
 

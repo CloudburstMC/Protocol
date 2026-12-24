@@ -6,8 +6,8 @@ import org.cloudburstmc.protocol.bedrock.netty.BedrockBatchWrapper;
 import org.cloudburstmc.protocol.common.util.Zlib;
 
 /**
- * A simple compression strategy that uses the same compression for all packets, but
- * supports decompression using all Bedrock protocol supported algorithms.
+ * Uses one compressor for outgoing batches. Incoming batches may use zlib, Snappy or no compression.
+ * A Zstd stream must be negotiated before its first batch.
  */
 public class SimpleCompressionStrategy implements CompressionStrategy {
     private final BatchCompression compression;

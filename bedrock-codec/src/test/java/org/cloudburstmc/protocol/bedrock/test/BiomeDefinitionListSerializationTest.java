@@ -89,12 +89,15 @@ class BiomeDefinitionListSerializationTest {
         }
 
         BiomeDefinitionChunkGenData chunk = roundTrip(Bedrock_v2272.CODEC, packet(300, -12, 250, null, null));
+        assertFalse(chunk.isVillageTypeKnown());
         assertNull(chunk.getVillageType());
         assertEquals(250, chunk.getUnknownVillageTypeId().intValue());
         BiomeScatterParamData scatter = chunk.getConsolidatedFeatures().get(0).getScatter();
+        assertFalse(scatter.isEvalOrderKnown());
         assertNull(scatter.getEvalOrder());
         assertEquals(-12, scatter.getUnknownEvalOrderId().intValue());
         BiomeCoordinateData coordinate = scatter.getCoordinates().get(0);
+        assertFalse(coordinate.isDistributionKnown());
         assertNull(coordinate.getDistribution());
         assertEquals(300, coordinate.getUnknownDistributionId().intValue());
         assertEquals("iterations", scatter.getIterations());

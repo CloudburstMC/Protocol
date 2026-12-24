@@ -22,7 +22,9 @@ import java.util.UUID;
 @ToString(doNotUseGetters = true)
 public class AddPlayerPacket implements BedrockPacket, PlayerAbilityHolder {
     /** Raw IDs for unknown enum values since v2272. Known values use the typed fields. */
+    @Nullable
     private Integer unknownPlayerPermissionId;
+    @Nullable
     private Integer unknownCommandPermissionId;
 
     private EntityDataMap metadata = new EntityDataMap();
@@ -55,29 +57,55 @@ public class AddPlayerPacket implements BedrockPacket, PlayerAbilityHolder {
     @Nullable
     private PassengerOfBlockArguments passengerOfBlockArguments;
 
+    public void setAdventureSettings(AdventureSettingsPacket adventureSettings) {
+        this.adventureSettings = adventureSettings;
+        this.unknownPlayerPermissionId = null;
+        this.unknownCommandPermissionId = null;
+    }
+
     public void setUniqueEntityId(long uniqueEntityId) {
         this.uniqueEntityId = uniqueEntityId;
         this.adventureSettings.setUniqueEntityId(uniqueEntityId);
     }
 
     @Override
+    @Nullable
     public PlayerPermission getPlayerPermission() {
         return this.adventureSettings.getPlayerPermission();
     }
 
     @Override
-    public void setPlayerPermission(PlayerPermission playerPermission) {
+    public void setPlayerPermission(@Nullable PlayerPermission playerPermission) {
+        this.unknownPlayerPermissionId = null;
         this.adventureSettings.setPlayerPermission(playerPermission);
     }
 
     @Override
+    @Nullable
     public CommandPermission getCommandPermission() {
         return this.adventureSettings.getCommandPermission();
     }
 
     @Override
-    public void setCommandPermission(CommandPermission commandPermission) {
+    public void setCommandPermission(@Nullable CommandPermission commandPermission) {
+        this.unknownCommandPermissionId = null;
         this.adventureSettings.setCommandPermission(commandPermission);
+    }
+
+    @Override
+    public void setUnknownPlayerPermissionId(@Nullable Integer id) {
+        if (id != null) {
+            this.adventureSettings.setPlayerPermission(null);
+        }
+        this.unknownPlayerPermissionId = id;
+    }
+
+    @Override
+    public void setUnknownCommandPermissionId(@Nullable Integer id) {
+        if (id != null) {
+            this.adventureSettings.setCommandPermission(null);
+        }
+        this.unknownCommandPermissionId = id;
     }
 
     @Override

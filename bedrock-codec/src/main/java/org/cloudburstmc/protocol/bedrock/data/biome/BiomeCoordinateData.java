@@ -4,9 +4,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import lombok.Value;
-import lombok.experimental.NonFinal;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.protocol.bedrock.data.ExpressionOp;
 import org.cloudburstmc.protocol.bedrock.data.RandomDistributionType;
 import org.cloudburstmc.protocol.common.util.index.Indexable;
@@ -14,7 +13,6 @@ import org.cloudburstmc.protocol.common.util.index.Unindexed;
 
 @Value
 @AllArgsConstructor
-@RequiredArgsConstructor(onConstructor_ = { @Deprecated })
 public class BiomeCoordinateData {
     ExpressionOp minValueType;
     @Getter(AccessLevel.NONE)
@@ -24,21 +22,23 @@ public class BiomeCoordinateData {
     transient Indexable<String> maxValue;
     long gridOffset;
     long gridStepSize;
+    @Nullable
     RandomDistributionType distribution;
     /** Raw ID if the enum value is unknown since v2272. */
-    @NonFinal
+    @Nullable
     Integer unknownDistributionId;
+
+    @Deprecated
+    public BiomeCoordinateData(ExpressionOp minValueType, Indexable<String> minValue, ExpressionOp maxValueType,
+                               Indexable<String> maxValue, long gridOffset, long gridStepSize, RandomDistributionType distribution) {
+        this(minValueType, minValue, maxValueType, maxValue, gridOffset, gridStepSize, distribution, null);
+    }
 
     @JsonCreator
     public BiomeCoordinateData(ExpressionOp minValueType, String minValue, ExpressionOp maxValueType, String maxValue,
                                long gridOffset, long gridStepSize, RandomDistributionType distribution) {
-        this.minValueType = minValueType;
-        this.minValue = new Unindexed<>(minValue);
-        this.maxValueType = maxValueType;
-        this.maxValue = new Unindexed<>(maxValue);
-        this.gridOffset = gridOffset;
-        this.gridStepSize = gridStepSize;
-        this.distribution = distribution;
+        this(minValueType, new Unindexed<>(minValue), maxValueType, new Unindexed<>(maxValue),
+                gridOffset, gridStepSize, distribution, null);
     }
 
     public String getMinValue() {
@@ -47,5 +47,9 @@ public class BiomeCoordinateData {
 
     public String getMaxValue() {
         return maxValue.get();
+    }
+
+    public boolean isDistributionKnown() {
+        return distribution != null;
     }
 }

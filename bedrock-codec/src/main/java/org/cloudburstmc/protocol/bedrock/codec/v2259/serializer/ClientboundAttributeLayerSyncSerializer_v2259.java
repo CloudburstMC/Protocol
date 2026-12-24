@@ -50,6 +50,7 @@ public class ClientboundAttributeLayerSyncSerializer_v2259 extends ClientboundAt
         return readAttributePayload(buf, helper, type);
     }
 
+    // The variant tag has already been consumed. Later codecs can add variants and delegate the rest.
     protected AttributeData readAttributePayload(ByteBuf buf, BedrockCodecHelper helper, int type) {
         switch (type) {
             case 0:

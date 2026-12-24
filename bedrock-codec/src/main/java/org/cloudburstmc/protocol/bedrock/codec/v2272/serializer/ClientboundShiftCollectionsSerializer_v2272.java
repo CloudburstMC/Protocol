@@ -6,9 +6,6 @@ import org.cloudburstmc.protocol.bedrock.codec.BedrockPacketSerializer;
 import org.cloudburstmc.protocol.bedrock.data.ShiftCollection;
 import org.cloudburstmc.protocol.bedrock.packet.ClientboundShiftCollectionsPacket;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class ClientboundShiftCollectionsSerializer_v2272 implements BedrockPacketSerializer<ClientboundShiftCollectionsPacket> {
     public static final ClientboundShiftCollectionsSerializer_v2272 INSTANCE = new ClientboundShiftCollectionsSerializer_v2272();
 
@@ -22,11 +19,7 @@ public class ClientboundShiftCollectionsSerializer_v2272 implements BedrockPacke
 
     @Override
     public void deserialize(ByteBuf buffer, BedrockCodecHelper helper, ClientboundShiftCollectionsPacket packet) {
-        helper.readArray(buffer, packet.getCollections(), (buf, h) -> {
-            String name = h.readString(buf);
-            List<String> steps = new ArrayList<>();
-            h.readArray(buf, steps, h::readString);
-            return new ShiftCollection(name, steps);
-        });
+        helper.readArray(buffer, packet.getCollections(), (buf, h) ->
+                new ShiftCollection(h.readString(buf), h.readStringList(buf)));
     }
 }

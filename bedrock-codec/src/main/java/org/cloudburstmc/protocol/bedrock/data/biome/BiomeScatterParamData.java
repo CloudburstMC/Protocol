@@ -4,9 +4,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import lombok.Value;
-import lombok.experimental.NonFinal;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.protocol.bedrock.data.CoordinateEvaluationOrder;
 import org.cloudburstmc.protocol.bedrock.data.ExpressionOp;
 import org.cloudburstmc.protocol.common.util.index.Indexable;
@@ -16,10 +15,10 @@ import java.util.List;
 
 @Value
 @AllArgsConstructor
-@RequiredArgsConstructor(onConstructor_ = { @Deprecated })
 public class BiomeScatterParamData {
 
     List<BiomeCoordinateData> coordinates;
+    @Nullable
     CoordinateEvaluationOrder evalOrder;
     ExpressionOp chancePercentType;
     @Getter(AccessLevel.NONE)
@@ -30,21 +29,23 @@ public class BiomeScatterParamData {
     @Getter(AccessLevel.NONE)
     transient Indexable<String> iterations;
     /** Raw ID if the enum value is unknown since v2272. */
-    @NonFinal
+    @Nullable
     Integer unknownEvalOrderId;
+
+    @Deprecated
+    public BiomeScatterParamData(List<BiomeCoordinateData> coordinates, CoordinateEvaluationOrder evalOrder,
+                                 ExpressionOp chancePercentType, Indexable<String> chancePercent, int chanceNumerator,
+                                 int changeDenominator, ExpressionOp iterationsType, Indexable<String> iterations) {
+        this(coordinates, evalOrder, chancePercentType, chancePercent, chanceNumerator,
+                changeDenominator, iterationsType, iterations, null);
+    }
 
     @JsonCreator
     public BiomeScatterParamData(List<BiomeCoordinateData> coordinates, CoordinateEvaluationOrder evalOrder,
                                  ExpressionOp chancePercentType, String chancePercent, int chanceNumerator,
                                  int changeDenominator, ExpressionOp iterationsType, String iterations) {
-        this.coordinates = coordinates;
-        this.evalOrder = evalOrder;
-        this.chancePercentType = chancePercentType;
-        this.chancePercent = new Unindexed<>(chancePercent);
-        this.chanceNumerator = chanceNumerator;
-        this.changeDenominator = changeDenominator;
-        this.iterationsType = iterationsType;
-        this.iterations = new Unindexed<>(iterations);
+        this(coordinates, evalOrder, chancePercentType, new Unindexed<>(chancePercent), chanceNumerator,
+                changeDenominator, iterationsType, new Unindexed<>(iterations), null);
     }
 
     public String getChancePercent() {
@@ -53,5 +54,9 @@ public class BiomeScatterParamData {
 
     public String getIterations() {
         return iterations.get();
+    }
+
+    public boolean isEvalOrderKnown() {
+        return evalOrder != null;
     }
 }

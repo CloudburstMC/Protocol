@@ -20,6 +20,7 @@ import java.nio.ByteBuffer;
 /**
  * Each direction uses a single 32 KiB window for the lifetime of the connection.
  * Only flush between batches. Ending the frame would discard the shared history.
+ * @see <a href="https://github.com/Mojang/bedrock-protocol-docs/blob/v1.27.0-preview.22/developer_notes/us_1734793.md">Bedrock Zstd requirements</a>
  */
 public final class ZstdCompression implements BatchCompression {
     // Bedrock v2272 caps the window at 32 KiB. Zstd takes the base-2 logarithm in bytes.
