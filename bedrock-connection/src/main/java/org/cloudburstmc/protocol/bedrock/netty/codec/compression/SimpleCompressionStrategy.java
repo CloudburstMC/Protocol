@@ -39,6 +39,9 @@ public class SimpleCompressionStrategy implements CompressionStrategy {
 
     @Override
     public BatchCompression getCompression(CompressionAlgorithm algorithm) {
+        if (algorithm == PacketCompressionAlgorithm.ZSTD && this.compression.getAlgorithm() != algorithm) {
+            throw new IllegalArgumentException("Zstd was not negotiated");
+        }
         if (algorithm == PacketCompressionAlgorithm.ZLIB) {
             return this.zlib;
         } else if (algorithm == PacketCompressionAlgorithm.SNAPPY) {

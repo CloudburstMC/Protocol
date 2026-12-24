@@ -21,6 +21,8 @@ public class ClientboundTextureShiftPacket implements BedrockPacket {
     private String collectionName;
     private String fromStep;
     private String toStep;
+    /** @deprecated since v2272, see {@link ClientboundShiftCollectionsPacket} */
+    @Deprecated
     private List<String> allSteps;
     private long currentLengthTicks;
     private long totalLengthTicks;

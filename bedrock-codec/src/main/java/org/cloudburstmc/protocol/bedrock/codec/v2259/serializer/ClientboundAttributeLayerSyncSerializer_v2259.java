@@ -46,7 +46,10 @@ public class ClientboundAttributeLayerSyncSerializer_v2259 extends ClientboundAt
 
     @Override
     protected AttributeData readAttributeData(ByteBuf buf, BedrockCodecHelper helper) {
-        int type = VarInts.readUnsignedInt(buf);
+        return readAttributeData(buf, helper, VarInts.readUnsignedInt(buf));
+    }
+
+    protected AttributeData readAttributeData(ByteBuf buf, BedrockCodecHelper helper, int type) {
         switch (type) {
             case 0:
                 return new BoolAttributeData(

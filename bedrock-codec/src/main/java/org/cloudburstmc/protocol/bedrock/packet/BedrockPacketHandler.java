@@ -1071,4 +1071,12 @@ public interface BedrockPacketHandler extends PacketHandler {
     default PacketSignal handle(VirtualContainerOpenPacket packet) {
         return PacketSignal.UNHANDLED;
     }
+
+    default PacketSignal handle(ClientboundShiftCollectionsPacket packet) {
+        return PacketSignal.UNHANDLED;
+    }
+
+    default PacketSignal handle(ClientboundPackSettingsRemotePackCatalogPacket packet) {
+        return PacketSignal.UNHANDLED;
+    }
 }

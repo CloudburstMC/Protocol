@@ -1,0 +1,167 @@
+package org.cloudburstmc.protocol.bedrock.test;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
+import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.protocol.bedrock.codec.BedrockCodec;
+import org.cloudburstmc.protocol.bedrock.codec.BedrockCodecHelper;
+import org.cloudburstmc.protocol.bedrock.codec.v2259.Bedrock_v2259;
+import org.cloudburstmc.protocol.bedrock.codec.v2272.Bedrock_v2272;
+import org.cloudburstmc.protocol.bedrock.codec.v2272.serializer.ClientboundAttributeLayerSyncSerializer_v2272;
+import org.cloudburstmc.protocol.bedrock.codec.v2272.serializer.StartGameSerializer_v2272;
+import org.cloudburstmc.protocol.bedrock.data.ManagedChatJoinInfo;
+import org.cloudburstmc.protocol.bedrock.data.PacketCompressionAlgorithm;
+import org.cloudburstmc.protocol.bedrock.data.RemotePackSettingsPack;
+import org.cloudburstmc.protocol.bedrock.data.ServerConfigurationJoinInfo;
+import org.cloudburstmc.protocol.bedrock.data.ShiftCollection;
+import org.cloudburstmc.protocol.bedrock.data.RemotePackSettingsPack.*;
+import org.cloudburstmc.protocol.bedrock.data.attributelayer.*;
+import org.cloudburstmc.protocol.bedrock.data.diagnostics.*;
+import org.cloudburstmc.protocol.bedrock.packet.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class Preview2272Test {
+    private final BedrockCodec codec = Bedrock_v2272.CODEC;
+    private final BedrockCodecHelper helper = codec.createHelper();
+    private final ByteBuf buffer = Unpooled.buffer();
+
+    @AfterEach
+    void release() {
+        buffer.release();
+    }
+
+    private void roundTrip(BedrockPacket packet) throws Exception {
+        buffer.clear();
+        int id = codec.getPacketDefinition(packet.getClass()).getId();
+        codec.tryEncode(helper, buffer, packet);
+        assertEquals(packet, codec.tryDecode(helper, buffer, id));
+        assertFalse(buffer.isReadable());
+    }
+
+    @Test
+    void packetIdsAreVersioned() {
+        assertNull(codec.getPacketDefinition(MotionPredictionHintsPacket.class));
+        assertNotNull(Bedrock_v2259.CODEC.getPacketDefinition(MotionPredictionHintsPacket.class));
+        assertNull(Bedrock_v2259.CODEC.getPacketDefinition(368));
+        assertEquals(368, codec.getPacketDefinition(ClientboundPackSettingsRemotePackCatalogPacket.class).getId());
+        assertEquals(369, codec.getPacketDefinition(ClientboundShiftCollectionsPacket.class).getId());
+    }
+
+    @Test
+    void compressionIds() throws Exception {
+        NetworkSettingsPacket packet = new NetworkSettingsPacket();
+        packet.setCompressionAlgorithm(PacketCompressionAlgorithm.ZSTD);
+        roundTrip(packet);
+        assertEquals(2, buffer.getUnsignedShortLE(2));
+        packet.setCompressionAlgorithm(PacketCompressionAlgorithm.NONE);
+        roundTrip(packet);
+        assertEquals(65535, buffer.getUnsignedShortLE(2));
+        buffer.clear();
+        Bedrock_v2259.CODEC.tryEncode(helper, buffer, packet);
+        assertEquals(2, buffer.getUnsignedShortLE(2));
+    }
+
+    @Test
+    void managedChat() {
+        class JoinSerializer extends StartGameSerializer_v2272 {
+            void check(ManagedChatJoinInfo chat, String hex) {
+                buffer.clear();
+                ServerConfigurationJoinInfo info = new ServerConfigurationJoinInfo(null, null, null, chat);
+                writeServerJoinInfo(buffer, helper, info);
+                assertEquals(hex, ByteBufUtil.hexDump(buffer));
+                assertEquals(info, readServerJoinInfo(buffer, helper));
+                assertFalse(buffer.isReadable());
+            }
+        }
+        JoinSerializer serializer = new JoinSerializer();
+        serializer.check(null, "00000000");
+        serializer.check(new ManagedChatJoinInfo(true), "000000010100");
+        serializer.check(new ManagedChatJoinInfo(false, true), "000000010001");
+    }
+
+    @Test
+    void compositeAttributes() {
+        class Attributes extends ClientboundAttributeLayerSyncSerializer_v2272 {
+            void check(AttributeData data) {
+                writeAttributeData(buffer, helper, data);
+                assertEquals(data, readAttributeData(buffer, helper));
+                assertFalse(buffer.isReadable());
+            }
+        }
+        Attributes attributes = new Attributes();
+        attributes.check(LightingAttributeData.builder().sunIlluminance(2f)
+                .ambientColor(new ColorAttributeData.ArrayColor(new int[]{1, 2, 3})).build());
+        attributes.check(AtmosphereAttributeData.builder().skyZenithColor(new ColorAttributeData.StringColor("#123456"))
+                .operation(CompositeAttributeOperation.ALPHA_BLEND).build());
+        attributes.check(new StringAttributeData("test", StringAttributeData.Operation.OVERRIDE));
+    }
+
+    @Test
+    void shiftStepsMovedToCollections() throws Exception {
+        ClientboundShiftCollectionsPacket collections = new ClientboundShiftCollectionsPacket();
+        collections.getCollections().add(new ShiftCollection("a", Arrays.asList("b", "c")));
+        roundTrip(collections);
+        ClientboundTextureShiftPacket shift = new ClientboundTextureShiftPacket();
+        shift.setCollectionName("a");
+        shift.setFromStep("b");
+        shift.setToStep("c");
+        shift.setAction(ClientboundTextureShiftPacket.Action.START);
+        shift.setTotalLengthTicks(10);
+        roundTrip(shift);
+        assertEquals("02016101620163000a00", ByteBufUtil.hexDump(buffer, 0, buffer.writerIndex()));
+    }
+
+    @Test
+    void fadeOut() throws Exception {
+        ClientboundPlayAudioContentPacket packet = new ClientboundPlayAudioContentPacket();
+        packet.setSharedMetadata("");
+        packet.setPlaybackContent("");
+        packet.setPlaybackType(ClientboundPlayAudioContentPacket.AudioContentPlaybackType.MUSIC);
+        PlaySoundPacket sound = new PlaySoundPacket();
+        sound.setSound("test");
+        sound.setPosition(Vector3f.ZERO);
+        packet.setPlaySound(sound);
+        roundTrip(packet);
+        packet.setFadeOutSeconds(1.5f);
+        roundTrip(packet);
+    }
+
+    @Test
+    void summaries() throws Exception {
+        ServerboundDiagnosticsPacket packet = new ServerboundDiagnosticsPacket();
+        roundTrip(packet);
+        packet.getEntityDiagnostics().add(new EntityDiagnosticTimingInfo("name", "type", 1, (byte) 2, null, "dimension"));
+        packet.getSystemDiagnostics().add(new SystemDiagnosticTimingInfo("display", 3, 4, (byte) 5));
+        packet.getSystemCategories().add(new SystemCategory("category", 6));
+        packet.getWhiskerScopes().add(new WhiskerScopeDataSummary("label", "  ", 7, 8, 9));
+        roundTrip(packet);
+        packet.getWhiskerScopes().add(new WhiskerScopeDataSummary("label", "123456789", 0, 0, 0));
+        buffer.clear();
+        codec.tryEncode(helper, buffer, packet);
+        assertThrows(IllegalArgumentException.class, () -> codec.getPacketDefinition(ServerboundDiagnosticsPacket.class)
+                .getSerializer().deserialize(buffer, helper, new ServerboundDiagnosticsPacket()));
+    }
+
+    @Test
+    void packSettings() throws Exception {
+        List<Option> options = Arrays.asList(new Option("a", "A"), new Option("b", "B"));
+        List<Setting> settings = Arrays.asList(new Label("settings"), new Toggle("p:t", "toggle", true),
+                new Slider("p:s", "slider", 0, 10, 1, 2), new Dropdown("p:d", "dropdown", options, "a"),
+                new MultiSelect("p:m", "multi", options, Collections.singletonList("b"), null));
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put("p:t", true);
+        values.put("p:s", 2f);
+        values.put("p:d", "a");
+        values.put("p:m", Arrays.asList("a", "b"));
+        ClientboundPackSettingsRemotePackCatalogPacket packet = new ClientboundPackSettingsRemotePackCatalogPacket();
+        packet.getPacks().add(new RemotePackSettingsPack(new UUID(1, 2), "1.0.0", "content", "name", "pack",
+                true, false, true, settings, values, Collections.singletonMap("key", Collections.singletonMap("en_US", "value"))));
+        roundTrip(packet);
+    }
+}

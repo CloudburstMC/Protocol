@@ -26,7 +26,10 @@ public class CompressionCodec extends MessageToMessageCodec<BedrockBatchWrapper,
             throw new IllegalStateException("Batch was not encoded before");
         }
 
-        if (msg.getCompressed() != null && !msg.isModified()) {
+        // Zstd frames depend on the outbound connection history, even for unchanged packets.
+        if (msg.getCompressed() != null && !msg.isModified()
+                && msg.getAlgorithm() != PacketCompressionAlgorithm.ZSTD
+                && this.strategy.getDefaultCompression().getAlgorithm() != PacketCompressionAlgorithm.ZSTD) {
             this.onPassedThrough(ctx, msg);
             out.add(msg.retain());
             return;
@@ -92,6 +95,8 @@ public class CompressionCodec extends MessageToMessageCodec<BedrockBatchWrapper,
             return 0x00;
         } else if (algorithm.equals(PacketCompressionAlgorithm.SNAPPY)) {
             return 0x01;
+        } else if (algorithm.equals(PacketCompressionAlgorithm.ZSTD)) {
+            return 0x02;
         }
 
         byte header = this.getCompressionHeader0(algorithm);
@@ -107,6 +112,9 @@ public class CompressionCodec extends MessageToMessageCodec<BedrockBatchWrapper,
                 return PacketCompressionAlgorithm.ZLIB;
             case 0x01:
                 return PacketCompressionAlgorithm.SNAPPY;
+            case 0x02: {
+                return PacketCompressionAlgorithm.ZSTD;
+            }
             case (byte) 0xff:
                 return PacketCompressionAlgorithm.NONE;
         }

@@ -83,6 +83,8 @@ public abstract class BedrockChannelInitializer<T extends BedrockSession> extend
             return ZLIB_RAW_STRATEGY;
         } else if (algorithm == PacketCompressionAlgorithm.SNAPPY) {
             return SNAPPY_STRATEGY;
+        } else if (algorithm == PacketCompressionAlgorithm.ZSTD) {
+            return new SimpleCompressionStrategy(new ZstdCompression());
         } else if (algorithm == PacketCompressionAlgorithm.NONE) {
             return NOOP_STRATEGY;
         } else {
