@@ -13,6 +13,7 @@ import org.cloudburstmc.protocol.bedrock.data.entity.EntityLinkData;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityProperties;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
 import org.cloudburstmc.protocol.common.PacketSignal;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 
 import java.util.List;
 import java.util.UUID;
@@ -57,23 +58,47 @@ public class AddPlayerPacket implements BedrockPacket, PlayerAbilityHolder {
     }
 
     @Override
+    @Nullable
     public PlayerPermission getPlayerPermission() {
         return this.adventureSettings.getPlayerPermission();
     }
 
     @Override
-    public void setPlayerPermission(PlayerPermission playerPermission) {
+    public void setPlayerPermission(@Nullable PlayerPermission playerPermission) {
         this.adventureSettings.setPlayerPermission(playerPermission);
     }
 
     @Override
+    @Nullable
     public CommandPermission getCommandPermission() {
         return this.adventureSettings.getCommandPermission();
     }
 
     @Override
-    public void setCommandPermission(CommandPermission commandPermission) {
+    public void setCommandPermission(@Nullable CommandPermission commandPermission) {
         this.adventureSettings.setCommandPermission(commandPermission);
+    }
+
+    @Override
+    @Nullable
+    public EnumValue<PlayerPermission> getPlayerPermissionValue() {
+        return this.adventureSettings.getPlayerPermissionValue();
+    }
+
+    @Override
+    public void setPlayerPermissionValue(@Nullable EnumValue<PlayerPermission> value) {
+        this.adventureSettings.setPlayerPermissionValue(value);
+    }
+
+    @Override
+    @Nullable
+    public EnumValue<CommandPermission> getCommandPermissionValue() {
+        return this.adventureSettings.getCommandPermissionValue();
+    }
+
+    @Override
+    public void setCommandPermissionValue(@Nullable EnumValue<CommandPermission> value) {
+        this.adventureSettings.setCommandPermissionValue(value);
     }
 
     @Override

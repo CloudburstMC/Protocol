@@ -5,6 +5,7 @@ import org.cloudburstmc.protocol.bedrock.codec.BedrockCodecHelper;
 import org.cloudburstmc.protocol.bedrock.codec.v924.serializer.BiomeDefinitionListSerializer_v924;
 import org.cloudburstmc.protocol.bedrock.data.VillageType;
 import org.cloudburstmc.protocol.bedrock.data.biome.*;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 import org.cloudburstmc.protocol.common.util.SequencedHashSet;
 
 import java.util.ArrayList;
@@ -36,11 +37,9 @@ public class BiomeDefinitionListSerializer_v975 extends BiomeDefinitionListSeria
 
         helper.writeOptionalNull(buffer, definitionChunkGen.getBiomeReplacements(), this::writeBiomeReplacementsData);
 
-        helper.writeOptionalNull(buffer, definitionChunkGen.getVillageType(), (b, n) -> b.writeByte(n.ordinal()));
-
-        writeBiomeSurfaceBuilderData(buffer, helper, definitionChunkGen.getSurfaceBuilderData());
-
-        writeBiomeSurfaceBuilderData(buffer, helper, definitionChunkGen.getSubsurfaceBuilderData());
+        writeVillageType(buffer, helper, definitionChunkGen);
+        helper.writeOptionalNull(buffer, definitionChunkGen.getSurfaceBuilderData(), this::writeBiomeSurfaceBuilderData);
+        helper.writeOptionalNull(buffer, definitionChunkGen.getSubsurfaceBuilderData(), this::writeBiomeSurfaceBuilderData);
     }
 
     protected void writeBiomeSurfaceBuilderData(ByteBuf buffer, BedrockCodecHelper helper, BiomeSurfaceBuilderData data) {
@@ -85,13 +84,13 @@ public class BiomeDefinitionListSerializer_v975 extends BiomeDefinitionListSeria
 
         List<BiomeReplacementData> replacementsData = helper.readOptional(buffer, null, this::readBiomeReplacementsData);
 
-        VillageType villageType = helper.readOptional(buffer, null, buf -> VillageType.values()[buf.readUnsignedByte()]);
+        EnumValue<VillageType> villageType = readVillageType(buffer, helper);
 
         BiomeSurfaceBuilderData surfaceBuilderData = helper.readOptional(buffer, null, this::readBiomeSurfaceBuilderData);
 
         BiomeSurfaceBuilderData subsurfaceBuilderData = helper.readOptional(buffer, null, this::readBiomeSurfaceBuilderData);
 
-        return new BiomeDefinitionChunkGenData(climate, consolidatedFeatures,
+        return BiomeDefinitionChunkGenData.of(climate, consolidatedFeatures,
                 mountainParams, surfaceMaterialAdjustment,
                 null, false, false,
                 false, false,

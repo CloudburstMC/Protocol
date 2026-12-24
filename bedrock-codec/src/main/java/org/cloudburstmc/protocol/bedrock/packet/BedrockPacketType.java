@@ -269,6 +269,8 @@ public class BedrockPacketType {
     public static final BedrockPacketType CLIENTBOUND_MUSIC_PLAYBACK_FAILURE = new BedrockPacketType("CLIENTBOUND_MUSIC_PLAYBACK_FAILURE");
     public static final BedrockPacketType VIRTUAL_CONTAINER_OPEN = new BedrockPacketType("VIRTUAL_CONTAINER_OPEN");
     public static final BedrockPacketType VIRTUAL_CONTAINER_CLOSE = new BedrockPacketType("VIRTUAL_CONTAINER_CLOSE");
+    public static final BedrockPacketType CLIENTBOUND_PACK_SETTINGS_REMOTE_PACK_CATALOG = new BedrockPacketType("CLIENTBOUND_PACK_SETTINGS_REMOTE_PACK_CATALOG");
+    public static final BedrockPacketType CLIENTBOUND_SHIFT_COLLECTIONS = new BedrockPacketType("CLIENTBOUND_SHIFT_COLLECTIONS");
 
     @Getter
     private final String name;

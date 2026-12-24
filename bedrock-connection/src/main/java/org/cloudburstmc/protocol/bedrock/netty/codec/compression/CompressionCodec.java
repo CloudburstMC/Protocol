@@ -22,14 +22,14 @@ public class CompressionCodec extends MessageToMessageCodec<BedrockBatchWrapper,
 
     @Override
     protected void encode(ChannelHandlerContext ctx, BedrockBatchWrapper msg, List<Object> out) throws Exception {
-        if (msg.getCompressed() == null && msg.getUncompressed() == null) {
-            throw new IllegalStateException("Batch was not encoded before");
-        }
-
-        if (msg.getCompressed() != null && !msg.isModified()) {
+        if (msg.getCompressed() != null && !msg.isModified() && canPassThrough(msg)) {
             this.onPassedThrough(ctx, msg);
             out.add(msg.retain());
             return;
+        }
+
+        if (msg.getUncompressed() == null) {
+            throw new IllegalStateException("Encoding this batch requires the uncompressed payload");
         }
 
         BatchCompression compression = this.strategy.getCompression(msg);
@@ -76,6 +76,21 @@ public class CompressionCodec extends MessageToMessageCodec<BedrockBatchWrapper,
         out.add(msg.retain());
     }
 
+    private boolean canPassThrough(BedrockBatchWrapper msg) {
+        // A proxy cannot reuse bytes from another connection's Zstd history.
+        if (msg.getAlgorithm() == PacketCompressionAlgorithm.ZSTD) {
+            return false;
+        }
+        if (this.strategy.getDefaultCompression().getAlgorithm() != PacketCompressionAlgorithm.ZSTD) {
+            return true;
+        }
+
+        // An uncompressed batch with the raw prefix never enters the Zstd stream.
+        ByteBuf compressed = msg.getCompressed();
+        return this.prefixed && msg.getAlgorithm() == PacketCompressionAlgorithm.NONE
+                && compressed.isReadable() && compressed.getUnsignedByte(compressed.readerIndex()) == 0xff;
+    }
+
     protected void onPassedThrough(ChannelHandlerContext ctx, BedrockBatchWrapper msg) {
     }
 
@@ -92,6 +107,8 @@ public class CompressionCodec extends MessageToMessageCodec<BedrockBatchWrapper,
             return 0x00;
         } else if (algorithm.equals(PacketCompressionAlgorithm.SNAPPY)) {
             return 0x01;
+        } else if (algorithm.equals(PacketCompressionAlgorithm.ZSTD)) {
+            return 0x02;
         }
 
         byte header = this.getCompressionHeader0(algorithm);
@@ -107,6 +124,9 @@ public class CompressionCodec extends MessageToMessageCodec<BedrockBatchWrapper,
                 return PacketCompressionAlgorithm.ZLIB;
             case 0x01:
                 return PacketCompressionAlgorithm.SNAPPY;
+            case 0x02: {
+                return PacketCompressionAlgorithm.ZSTD;
+            }
             case (byte) 0xff:
                 return PacketCompressionAlgorithm.NONE;
         }

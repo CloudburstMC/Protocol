@@ -5,17 +5,22 @@ import org.cloudburstmc.protocol.bedrock.codec.BedrockCodecHelper;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockPacketSerializer;
 import org.cloudburstmc.protocol.bedrock.codec.v2193.serializer.PlaySoundSerializer_v2193;
 import org.cloudburstmc.protocol.bedrock.packet.ClientboundPlayAudioContentPacket;
+import org.cloudburstmc.protocol.bedrock.packet.PlaySoundPacket;
 
 public class ClientboundPlayAudioContentSerializer_v2225 implements BedrockPacketSerializer<ClientboundPlayAudioContentPacket> {
 
     public static final ClientboundPlayAudioContentSerializer_v2225 INSTANCE = new ClientboundPlayAudioContentSerializer_v2225();
+
+    protected PlaySoundSerializer_v2193 getPlaySoundSerializer() {
+        return PlaySoundSerializer_v2193.INSTANCE;
+    }
 
     @Override
     public void serialize(ByteBuf buffer, BedrockCodecHelper helper, ClientboundPlayAudioContentPacket packet) {
         helper.writeString(buffer, packet.getSharedMetadata());
         helper.writeString(buffer, packet.getPlaybackContent());
         helper.writeString(buffer, packet.getPlaybackType().getName());
-        PlaySoundSerializer_v2193.INSTANCE.serialize(buffer, helper, packet.getPlaySound());
+        getPlaySoundSerializer().serialize(buffer, helper, packet.getPlaySound());
     }
 
     @Override
@@ -23,6 +28,8 @@ public class ClientboundPlayAudioContentSerializer_v2225 implements BedrockPacke
         packet.setSharedMetadata(helper.readString(buffer));
         packet.setPlaybackContent(helper.readString(buffer));
         packet.setPlaybackType(ClientboundPlayAudioContentPacket.AudioContentPlaybackType.fromName(helper.readString(buffer)));
-        PlaySoundSerializer_v2193.INSTANCE.deserialize(buffer, helper, packet.getPlaySound());
+        PlaySoundPacket sound = new PlaySoundPacket();
+        getPlaySoundSerializer().deserialize(buffer, helper, sound);
+        packet.setPlaySound(sound);
     }
 }

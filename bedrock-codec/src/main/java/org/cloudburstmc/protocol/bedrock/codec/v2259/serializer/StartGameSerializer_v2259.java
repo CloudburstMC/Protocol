@@ -16,7 +16,7 @@ public class StartGameSerializer_v2259 extends StartGameSerializer_v2225 {
         helper.writeOptionalNull(buffer, info.getManagedChatJoinInfo(), this::writeManagedChatJoinInfo);
     }
 
-    private void writeManagedChatJoinInfo(ByteBuf byteBuf, BedrockCodecHelper bedrockCodecHelper, ManagedChatJoinInfo managedChatJoinInfo) {
+    protected void writeManagedChatJoinInfo(ByteBuf byteBuf, BedrockCodecHelper bedrockCodecHelper, ManagedChatJoinInfo managedChatJoinInfo) {
         byteBuf.writeBoolean(managedChatJoinInfo.isManagedChat());
     }
 
@@ -30,7 +30,7 @@ public class StartGameSerializer_v2259 extends StartGameSerializer_v2225 {
         return new ServerConfigurationJoinInfo(gatheringsConfigurationJoinInfo, clientStoreEntrypointConfiguration, presenceConfiguration, managedChatJoinInfo);
     }
 
-    private ManagedChatJoinInfo readManagedChatJoinInfo(ByteBuf byteBuf, BedrockCodecHelper bedrockCodecHelper) {
+    protected ManagedChatJoinInfo readManagedChatJoinInfo(ByteBuf byteBuf, BedrockCodecHelper bedrockCodecHelper) {
         return new ManagedChatJoinInfo(byteBuf.readBoolean());
     }
 }

@@ -29,8 +29,11 @@ public class ServerboundDiagnosticsSerializer_v975 extends ServerboundDiagnostic
     public void deserialize(ByteBuf buffer, BedrockCodecHelper helper, ServerboundDiagnosticsPacket packet) {
         super.deserialize(buffer, helper, packet);
 
-        helper.readArray(buffer, packet.getEntityDiagnostics(), (buf, h) ->
-                readEntityDiagnosticTimingInfo(buffer, helper));
+        this.readDiagnosticTimings(buffer, helper, packet);
+    }
+
+    protected void readDiagnosticTimings(ByteBuf buffer, BedrockCodecHelper helper, ServerboundDiagnosticsPacket packet) {
+        helper.readArray(buffer, packet.getEntityDiagnostics(), this::readEntityDiagnosticTimingInfo);
 
         helper.readArray(buffer, packet.getSystemDiagnostics(), (buf, h) ->
                 new SystemDiagnosticTimingInfo(

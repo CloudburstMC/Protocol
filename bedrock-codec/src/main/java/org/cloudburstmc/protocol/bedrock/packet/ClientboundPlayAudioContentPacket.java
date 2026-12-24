@@ -19,6 +19,8 @@ public class ClientboundPlayAudioContentPacket implements BedrockPacket {
     private String playbackContent;
     private AudioContentPlaybackType playbackType;
     private PlaySoundPacket playSound;
+    /** @since v2272 */
+    private Float fadeOutSeconds;
 
     @Override
     public final PacketSignal handle(BedrockPacketHandler handler) {

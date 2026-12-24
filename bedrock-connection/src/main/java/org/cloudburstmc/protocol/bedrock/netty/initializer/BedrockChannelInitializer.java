@@ -29,6 +29,7 @@ public abstract class BedrockChannelInitializer<T extends BedrockSession> extend
     private static final CompressionStrategy ZLIB_RAW_STRATEGY = new SimpleCompressionStrategy(new ZlibCompression(Zlib.RAW));
     private static final CompressionStrategy ZLIB_STRATEGY = new SimpleCompressionStrategy(new ZlibCompression(Zlib.DEFAULT));
     private static final CompressionStrategy SNAPPY_STRATEGY = new SimpleCompressionStrategy(new SnappyCompression());
+    private static final CompressionStrategy ZSTD_STRATEGY = new SimpleCompressionStrategy(new ZstdCompression());
     private static final CompressionStrategy NOOP_STRATEGY = new SimpleCompressionStrategy(new NoopCompression());
 
     @Override
@@ -83,6 +84,8 @@ public abstract class BedrockChannelInitializer<T extends BedrockSession> extend
             return ZLIB_RAW_STRATEGY;
         } else if (algorithm == PacketCompressionAlgorithm.SNAPPY) {
             return SNAPPY_STRATEGY;
+        } else if (algorithm == PacketCompressionAlgorithm.ZSTD) {
+            return ZSTD_STRATEGY;
         } else if (algorithm == PacketCompressionAlgorithm.NONE) {
             return NOOP_STRATEGY;
         } else {

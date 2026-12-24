@@ -245,32 +245,47 @@ public class ClientboundAttributeLayerSyncSerializer_v944 implements BedrockPack
     }
 
     protected void writeColor255(ByteBuf buf, BedrockCodecHelper helper, ColorAttributeData.Color255RGBA c) {
-        if (c instanceof ColorAttributeData.StringColor) {
+        writeColor255(buf, helper, c, 4);
+    }
+
+    protected void writeColor255(ByteBuf buf, BedrockCodecHelper helper, ColorAttributeData.Color255 color, int channels) {
+        if (color instanceof ColorAttributeData.StringColor) {
             VarInts.writeUnsignedInt(buf, 0);
-            helper.writeString(buf, ((ColorAttributeData.StringColor) c).getValue());
-        } else if (c instanceof ColorAttributeData.ArrayColor) {
+            helper.writeString(buf, ((ColorAttributeData.StringColor) color).getValue());
+        } else if (color instanceof ColorAttributeData.ArrayColor) {
+            int[] components = ((ColorAttributeData.ArrayColor) color).getValue();
+            if (components.length != channels) {
+                throw new IllegalArgumentException("Expected " + channels + " color components");
+            }
             VarInts.writeUnsignedInt(buf, 1);
-            int[] v = ((ColorAttributeData.ArrayColor) c).getValue();
-            for (int i = 0; i < 4; i++) {
-                buf.writeIntLE(v[i]);
+            for (int component : components) {
+                buf.writeIntLE(component);
             }
         } else {
-            throw new IllegalArgumentException("Unknown Color255RGBA: " + c);
+            throw new IllegalArgumentException("Unknown color " + color);
         }
     }
 
     protected ColorAttributeData.Color255RGBA readColor255(ByteBuf buf, BedrockCodecHelper helper) {
+        return (ColorAttributeData.Color255RGBA) readColor255(buf, helper, 4);
+    }
+
+    protected ColorAttributeData.Color255 readColor255(ByteBuf buf, BedrockCodecHelper helper, int channels) {
         int type = VarInts.readUnsignedInt(buf);
         switch (type) {
-            case 0:
+            case 0: {
                 return new ColorAttributeData.StringColor(helper.readString(buf));
-            case 1:
-                int[] v = new int[4];
-                for (int i = 0; i < 4; i++) {
-                    v[i] = buf.readIntLE();
+            }
+            case 1: {
+                int[] components = new int[channels];
+                for (int i = 0; i < channels; i++) {
+                    components[i] = buf.readIntLE();
                 }
-                return new ColorAttributeData.ArrayColor(v);
+                return new ColorAttributeData.ArrayColor(components);
+            }
+            default: {
+                throw new IllegalArgumentException("Unknown color type " + type);
+            }
         }
-        throw new IllegalArgumentException("Unknown Color255RGBA type: " + type);
     }
 }

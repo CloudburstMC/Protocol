@@ -34,7 +34,11 @@ public class ServerboundDiagnosticsSerializer_v2168 extends ServerboundDiagnosti
 
         this.readSystemCategories(buffer, helper, packet.getSystemCategories());
 
-        helper.readArray(buffer, packet.getWhiskerScopes(), (buf, h) ->
+        this.readWhiskerScopes(buffer, helper, packet.getWhiskerScopes());
+    }
+
+    protected void readWhiskerScopes(ByteBuf buffer, BedrockCodecHelper helper, List<WhiskerScopeDataSummary> scopes) {
+        helper.readArray(buffer, scopes, (buf, h) ->
                 new WhiskerScopeDataSummary(
                         helper.readString(buf),
                         helper.readString(buf),

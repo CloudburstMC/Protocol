@@ -10,6 +10,7 @@ import org.cloudburstmc.protocol.common.PacketSignal;
 @ToString(doNotUseGetters = true)
 public class BookEditPacket implements BedrockPacket {
     private Action action;
+    /** Slot 9 selects the offhand since protocol 2272. */
     private int inventorySlot;
     private int pageNumber;
     private int secondaryPageNumber;

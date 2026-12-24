@@ -9,6 +9,7 @@ dependencies {
     implementation(libs.jackson.annotations)
 
     // Tests
+    testImplementation(libs.jackson.databind)
     testImplementation(libs.junit)
 }
 

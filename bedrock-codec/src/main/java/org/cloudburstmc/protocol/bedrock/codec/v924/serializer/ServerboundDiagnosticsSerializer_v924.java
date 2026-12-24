@@ -25,6 +25,11 @@ public class ServerboundDiagnosticsSerializer_v924 extends ServerboundDiagnostic
         super.deserialize(buffer, helper, packet);
 
         helper.readArray(buffer, packet.getMemoryCategoryValues(), (buf, h) ->
-                new MemoryCategoryCounter(MemoryCategoryCounter.Category.values()[buf.readUnsignedByte()], buffer.readLongLE()), 111);
+                new MemoryCategoryCounter(MemoryCategoryCounter.Category.values()[buf.readUnsignedByte()], buf.readLongLE()),
+                getMemoryCategoryLimit(helper));
+    }
+
+    protected int getMemoryCategoryLimit(BedrockCodecHelper helper) {
+        return 111;
     }
 }

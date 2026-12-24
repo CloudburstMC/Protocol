@@ -8,16 +8,22 @@ public class ColorAttributeData implements AttributeData {
     Color255RGBA value;
     Operation operation;
 
-    public interface Color255RGBA {
+    public interface Color255 {
+    }
+
+    public interface Color255RGB extends Color255 {
+    }
+
+    public interface Color255RGBA extends Color255 {
     }
 
     @Value
-    public static class StringColor implements Color255RGBA {
+    public static class StringColor implements Color255RGBA, Color255RGB {
         String value;
     }
 
     @Value
-    public static class ArrayColor implements Color255RGBA {
+    public static class ArrayColor implements Color255RGBA, Color255RGB {
         int[] value;
     }
 
