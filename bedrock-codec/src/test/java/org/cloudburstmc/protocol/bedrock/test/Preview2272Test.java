@@ -7,31 +7,33 @@ import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockCodec;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockCodecHelper;
+import org.cloudburstmc.protocol.bedrock.codec.PacketSerializeException;
+import org.cloudburstmc.protocol.bedrock.codec.v2225.Bedrock_v2225;
 import org.cloudburstmc.protocol.bedrock.codec.v2259.Bedrock_v2259;
 import org.cloudburstmc.protocol.bedrock.codec.v2272.Bedrock_v2272;
-import org.cloudburstmc.protocol.bedrock.codec.v2272.serializer.BiomeDefinitionListSerializer_v2272;
 import org.cloudburstmc.protocol.bedrock.codec.v2272.serializer.StartGameSerializer_v2272;
+import org.cloudburstmc.protocol.bedrock.data.EncodingSettings;
+import org.cloudburstmc.protocol.bedrock.data.GameType;
 import org.cloudburstmc.protocol.bedrock.data.ManagedChatJoinInfo;
 import org.cloudburstmc.protocol.bedrock.data.PassengerOfBlockArguments;
 import org.cloudburstmc.protocol.bedrock.data.PlayerActionType;
 import org.cloudburstmc.protocol.bedrock.data.PacketCompressionAlgorithm;
-import org.cloudburstmc.protocol.bedrock.data.RandomDistributionType;
 import org.cloudburstmc.protocol.bedrock.data.RemotePackSettingsPack;
 import org.cloudburstmc.protocol.bedrock.data.ServerConfigurationJoinInfo;
 import org.cloudburstmc.protocol.bedrock.data.ShiftCollection;
 import org.cloudburstmc.protocol.bedrock.data.RemotePackSettingsPack.*;
 import org.cloudburstmc.protocol.bedrock.data.attributelayer.*;
-import org.cloudburstmc.protocol.bedrock.data.biome.BiomeCoordinateData;
-import org.cloudburstmc.protocol.bedrock.data.biome.BiomeDefinitionChunkGenData;
-import org.cloudburstmc.protocol.bedrock.data.biome.BiomeScatterParamData;
 import org.cloudburstmc.protocol.bedrock.data.camera.CameraEase;
 import org.cloudburstmc.protocol.bedrock.data.diagnostics.*;
 import org.cloudburstmc.protocol.bedrock.data.inventory.FullContainerName;
+import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.ItemStackRequest;
+import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.ItemStackRequestSlotData;
+import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.action.DropAction;
+import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.action.ItemStackRequestAction;
+import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.response.ItemStackResponseContainer;
 import org.cloudburstmc.protocol.bedrock.data.map.MapPixel;
 import org.cloudburstmc.protocol.bedrock.packet.*;
-import org.cloudburstmc.protocol.common.util.SequencedHashSet;
 import org.cloudburstmc.protocol.common.util.VarInts;
-import org.cloudburstmc.protocol.common.util.index.Unindexed;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -162,6 +164,14 @@ class Preview2272Test {
         sound.setSound("test");
         sound.setPosition(Vector3f.ZERO);
         packet.setPlaySound(sound);
+        for (BedrockCodec legacy : Arrays.asList(Bedrock_v2225.CODEC, Bedrock_v2259.CODEC)) {
+            BedrockCodecHelper legacyHelper = legacy.createHelper();
+            legacy.tryEncode(legacyHelper, buffer, packet);
+            int id = legacy.getPacketDefinition(ClientboundPlayAudioContentPacket.class).getId();
+            assertEquals(packet, legacy.tryDecode(legacyHelper, buffer, id));
+            assertFalse(buffer.isReadable());
+            buffer.clear();
+        }
         roundTrip(packet);
         packet.setFadeOutSeconds(1.5f);
         roundTrip(packet);
@@ -184,6 +194,34 @@ class Preview2272Test {
     }
 
     @Test
+    void diagnosticsRespectConfiguredAndProtocolLimits() throws Exception {
+        ServerboundDiagnosticsPacket packet = new ServerboundDiagnosticsPacket();
+        SystemDiagnosticTimingInfo timing = new SystemDiagnosticTimingInfo("test", 1, 2, (byte) 3);
+        packet.getSystemDiagnostics().addAll(Collections.nCopies(1025, timing));
+        helper.setEncodingSettings(EncodingSettings.SERVER);
+        assertDiagnosticsRejected(packet);
+
+        helper.setEncodingSettings(EncodingSettings.UNLIMITED);
+        roundTrip(packet);
+        packet.getSystemDiagnostics().addAll(Collections.nCopies(8192 - 1025, timing));
+        roundTrip(packet);
+        packet.getSystemDiagnostics().add(timing);
+        assertDiagnosticsRejected(packet);
+
+        helper.setEncodingSettings(EncodingSettings.SERVER.toBuilder().maxStringLength(3).build());
+        packet.getSystemDiagnostics().clear();
+        packet.getSystemDiagnostics().add(timing);
+        assertDiagnosticsRejected(packet);
+    }
+
+    private void assertDiagnosticsRejected(ServerboundDiagnosticsPacket packet) throws Exception {
+        buffer.clear();
+        codec.tryEncode(helper, buffer, packet);
+        assertThrows(IllegalArgumentException.class, () -> codec.getPacketDefinition(ServerboundDiagnosticsPacket.class)
+                .getSerializer().deserialize(buffer, helper, new ServerboundDiagnosticsPacket()));
+    }
+
+    @Test
     void packSettings() throws Exception {
         List<Option> options = Arrays.asList(new Option("a", "A"), new Option("b", "B"));
         List<Setting> settings = Arrays.asList(new Label("settings"), new Toggle("p:t", "toggle", true),
@@ -196,7 +234,9 @@ class Preview2272Test {
         values.put("p:m", Arrays.asList("a", "b"));
         ClientboundPackSettingsRemotePackCatalogPacket packet = new ClientboundPackSettingsRemotePackCatalogPacket();
         packet.getPacks().add(new RemotePackSettingsPack(new UUID(1, 2), "1.0.0", "content", "name", "pack",
-                true, false, true, settings, values, Collections.singletonMap("key", Collections.singletonMap("en_US", "value"))));
+                true, false, true, settings, values, Arrays.asList(
+                        new Localization("pack.title", Collections.singletonMap("en_US", "Title")),
+                        new Localization("pack.title", Collections.singletonMap("fr_FR", "Titre")))));
         roundTrip(packet);
 
         ServerboundPackSettingChangePacket change = new ServerboundPackSettingChangePacket();
@@ -247,39 +287,51 @@ class Preview2272Test {
     }
 
     @Test
+    void itemStacksRequireKnownContainers() throws Exception {
+        // A drop request and an OK response with one hotbar container (0x1c).
+        checkStackContainer(ItemStackRequestPacket.class, "0102010303011c000001000000000006000000", 6);
+        checkStackContainer(ItemStackResponsePacket.class, "01000201011c0000", 5);
+
+        FullContainerName unknown = new FullContainerName(null, null, 255);
+        ItemStackRequestSlotData slot = new ItemStackRequestSlotData(null, 0, 1, unknown);
+        ItemStackRequestPacket request = new ItemStackRequestPacket();
+        request.getRequests().add(new ItemStackRequest(1,
+                new ItemStackRequestAction[]{new DropAction(1, slot, false)}, new String[0]));
+        assertThrows(PacketSerializeException.class, () -> codec.tryEncode(helper, buffer, request));
+        ItemStackResponseContainer response = new ItemStackResponseContainer(null, Collections.emptyList(), unknown);
+        assertThrows(IllegalArgumentException.class, () -> helper.writeItemStackResponseContainer(buffer, response));
+    }
+
+    private void checkStackContainer(Class<? extends BedrockPacket> type, String hex, int offset) throws Exception {
+        int id = codec.getPacketDefinition(type).getId();
+        buffer.clear();
+        buffer.writeBytes(ByteBufUtil.decodeHexDump(hex));
+        assertEquals(type, codec.tryDecode(helper, buffer, id).getClass());
+        assertFalse(buffer.isReadable());
+        buffer.readerIndex(0);
+        buffer.setByte(offset, 255);
+        PacketSerializeException error = assertThrows(PacketSerializeException.class, () -> codec.tryDecode(helper, buffer, id));
+        assertTrue(error.getCause() instanceof IllegalArgumentException);
+    }
+
+    @Test
+    void removedGameModesRemainRawIds() throws Exception {
+        for (int id : new int[]{-1, 3, 4}) {
+            UpdatePlayerGameTypePacket packet = new UpdatePlayerGameTypePacket();
+            packet.setUnknownGameTypeId(id);
+            roundTrip(packet);
+        }
+        UpdatePlayerGameTypePacket spectator = new UpdatePlayerGameTypePacket();
+        spectator.setGameType(GameType.SPECTATOR);
+        roundTrip(spectator);
+        assertEquals(12, buffer.getUnsignedByte(0));
+    }
+
+    @Test
     void unknownPassengerEmotePreservesPackId() throws Exception {
         SetPassengerOfBlockPacket packet = new SetPassengerOfBlockPacket();
         packet.setData(new PassengerOfBlockArguments(Vector3i.ZERO, Vector3f.ZERO, 0, 0, null, 42, new UUID(1, 2), 252));
         roundTrip(packet);
-    }
-
-    @Test
-    void unknownBiomeValues() {
-        class Biomes extends BiomeDefinitionListSerializer_v2272 {
-            void check() {
-                SequencedHashSet<String> strings = new SequencedHashSet<>();
-                BiomeDefinitionChunkGenData chunk = new BiomeDefinitionChunkGenData(null, null, null, null,
-                        null, false, false, false, false, null, null, null, null, null, null, null, null, null, 250);
-                writeDefinitionChunkGen(buffer, helper, chunk, strings);
-                assertEquals(chunk, readDefinitionChunkGen(buffer, helper, strings));
-                assertFalse(buffer.isReadable());
-                BiomeCoordinateData known = new BiomeCoordinateData(null, "0", null, "1", 0, 1, RandomDistributionType.UNIFORM);
-                BiomeCoordinateData unknown = new BiomeCoordinateData(null, new Unindexed<>("2"), null,
-                        new Unindexed<>("3"), 1, 2, null, 300);
-                BiomeScatterParamData scatter = new BiomeScatterParamData(Arrays.asList(known, unknown), null, null,
-                        new Unindexed<>("chance"), 1, 2, null, new Unindexed<>("iterations"), -12);
-                writeScatterParam(buffer, helper, scatter, strings);
-                BiomeScatterParamData read = readScatterParam(buffer, helper, strings);
-                assertEquals(RandomDistributionType.UNIFORM, read.getCoordinates().get(0).getDistribution());
-                assertNull(read.getCoordinates().get(0).getUnknownDistributionId());
-                assertNull(read.getCoordinates().get(1).getDistribution());
-                assertEquals(300, read.getCoordinates().get(1).getUnknownDistributionId().intValue());
-                assertEquals(-12, read.getUnknownEvalOrderId().intValue());
-                assertEquals("iterations", read.getIterations());
-                assertFalse(buffer.isReadable());
-            }
-        }
-        new Biomes().check();
     }
 
     @Test

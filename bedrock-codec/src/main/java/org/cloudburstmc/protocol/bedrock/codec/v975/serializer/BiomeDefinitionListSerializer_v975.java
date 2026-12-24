@@ -36,15 +36,9 @@ public class BiomeDefinitionListSerializer_v975 extends BiomeDefinitionListSeria
 
         helper.writeOptionalNull(buffer, definitionChunkGen.getBiomeReplacements(), this::writeBiomeReplacementsData);
 
-        Integer villageId = definitionChunkGen.getUnknownVillageTypeId();
-        if (definitionChunkGen.getVillageType() != null) {
-            villageId = definitionChunkGen.getVillageType().ordinal();
-        }
-        helper.writeOptionalNull(buffer, villageId, ByteBuf::writeByte);
-
-        writeBiomeSurfaceBuilderData(buffer, helper, definitionChunkGen.getSurfaceBuilderData());
-
-        writeBiomeSurfaceBuilderData(buffer, helper, definitionChunkGen.getSubsurfaceBuilderData());
+        writeVillageType(buffer, helper, definitionChunkGen);
+        helper.writeOptionalNull(buffer, definitionChunkGen.getSurfaceBuilderData(), this::writeBiomeSurfaceBuilderData);
+        helper.writeOptionalNull(buffer, definitionChunkGen.getSubsurfaceBuilderData(), this::writeBiomeSurfaceBuilderData);
     }
 
     protected void writeBiomeSurfaceBuilderData(ByteBuf buffer, BedrockCodecHelper helper, BiomeSurfaceBuilderData data) {

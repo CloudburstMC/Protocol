@@ -10,8 +10,10 @@ import org.cloudburstmc.protocol.bedrock.data.PassengerOfBlockArguments.EmoteTyp
 import org.cloudburstmc.protocol.bedrock.data.command.CommandPermission;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ContainerSlotType;
 import org.cloudburstmc.protocol.bedrock.data.inventory.FullContainerName;
+import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.ItemStackRequestSlotData;
 import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.TextProcessingEventOrigin;
 import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.action.ItemStackRequestActionType;
+import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.response.ItemStackResponseContainer;
 import org.cloudburstmc.protocol.common.util.TypeMap;
 
 public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
@@ -41,6 +43,39 @@ public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
             buffer.writeByte(name.getUnknownContainerId());
             this.writeOptionalNull(buffer, name.getDynamicId(), ByteBuf::writeIntLE);
         }
+    }
+
+    // FullContainerName permits unknown IDs, but stack requests and responses require a known container.
+    private static void checkStackContainer(FullContainerName name) {
+        if (name.getContainer() == null) {
+            throw new IllegalArgumentException("Unknown item stack container " + name.getUnknownContainerId());
+        }
+    }
+
+    @Override
+    protected ItemStackRequestSlotData readStackRequestSlotInfo(ByteBuf buffer) {
+        ItemStackRequestSlotData slot = super.readStackRequestSlotInfo(buffer);
+        checkStackContainer(slot.getContainerName());
+        return slot;
+    }
+
+    @Override
+    protected void writeStackRequestSlotInfo(ByteBuf buffer, ItemStackRequestSlotData slot) {
+        checkStackContainer(slot.getContainerName());
+        super.writeStackRequestSlotInfo(buffer, slot);
+    }
+
+    @Override
+    public ItemStackResponseContainer readItemStackResponseContainer(ByteBuf buffer) {
+        ItemStackResponseContainer container = super.readItemStackResponseContainer(buffer);
+        checkStackContainer(container.getContainerName());
+        return container;
+    }
+
+    @Override
+    public void writeItemStackResponseContainer(ByteBuf buffer, ItemStackResponseContainer container) {
+        checkStackContainer(container.getContainerName());
+        super.writeItemStackResponseContainer(buffer, container);
     }
 
     @Override

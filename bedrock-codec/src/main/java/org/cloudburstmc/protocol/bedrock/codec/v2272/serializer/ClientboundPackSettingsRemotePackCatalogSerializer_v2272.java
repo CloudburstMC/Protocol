@@ -34,9 +34,9 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
                 h.writeString(b, entry.getKey());
                 writeSettingValue(b, h, entry.getValue());
             });
-            h.writeArray(buf, pack.getLocalizationKeys().entrySet(), (b, entry) -> {
-                h.writeString(b, entry.getKey());
-                h.writeArray(b, entry.getValue().entrySet(), (out, translation) -> {
+            h.writeArray(buf, pack.getLocalizationKeys(), (b, localization) -> {
+                h.writeString(b, localization.getLocKey());
+                h.writeArray(b, localization.getLocalizedValues().entrySet(), (out, translation) -> {
                     h.writeString(out, translation.getKey());
                     h.writeString(out, translation.getValue());
                 });
@@ -58,7 +58,8 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
             List<Setting> settings = new ArrayList<>();
             h.readArray(buf, settings, this::readSetting);
             Map<String, Object> values = readMap(buf, h, b -> readSettingValue(b, h));
-            Map<String, Map<String, String>> keys = readMap(buf, h, b -> readMap(b, h, h::readString));
+            List<Localization> keys = new ArrayList<>();
+            h.readArray(buf, keys, b -> new Localization(h.readString(b), readMap(b, h, h::readString)));
             return new RemotePackSettingsPack(id, version, contentId, name, description, marketplace,
                     locked, addon, settings, values, keys);
         });

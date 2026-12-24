@@ -236,8 +236,7 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
                                      SequencedHashSet<String> strings) {
         helper.writeArray(buffer, scatterParam.getCoordinates(),
                 (buf, aHelper, coordinate) -> this.writeCoordinate(buf, aHelper, coordinate, strings));
-        VarInts.writeInt(buffer, scatterParam.getEvalOrder() == null
-                ? scatterParam.getUnknownEvalOrderId() : scatterParam.getEvalOrder().ordinal());
+        VarInts.writeInt(buffer, getBiomeEnumId(scatterParam.getEvalOrder(), scatterParam.getUnknownEvalOrderId()));
         VarInts.writeInt(buffer, scatterParam.getChancePercentType() == null ? -1 : scatterParam.getChancePercentType().ordinal());
         buffer.writeShortLE(strings.addAndGetIndex(scatterParam.getChancePercent()));
         buffer.writeIntLE(scatterParam.getChanceNumerator());
@@ -266,6 +265,13 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
                 iterationsType, iterations, evalOrder == null ? orderId : null);
     }
 
+    protected Integer getBiomeEnumId(Enum<?> value, Integer unknownId) {
+        if (unknownId != null) {
+            throw new IllegalArgumentException("Unknown biome enum ID " + unknownId);
+        }
+        return value == null ? null : value.ordinal();
+    }
+
     protected <T extends Enum<T>> T readBiomeEnum(T[] values, int id) {
         return values[id];
     }
@@ -278,8 +284,7 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
         buffer.writeShortLE(strings.addAndGetIndex(coordinate.getMaxValue()));
         buffer.writeIntLE((int) coordinate.getGridOffset());
         buffer.writeIntLE((int) coordinate.getGridStepSize());
-        VarInts.writeInt(buffer, coordinate.getDistribution() == null
-                ? coordinate.getUnknownDistributionId() : coordinate.getDistribution().ordinal());
+        VarInts.writeInt(buffer, getBiomeEnumId(coordinate.getDistribution(), coordinate.getUnknownDistributionId()));
     }
 
     protected BiomeCoordinateData readCoordinate(ByteBuf buffer, BedrockCodecHelper helper, List<String> strings) {

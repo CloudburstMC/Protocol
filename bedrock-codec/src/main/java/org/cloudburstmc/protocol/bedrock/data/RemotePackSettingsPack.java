@@ -19,7 +19,13 @@ public class RemotePackSettingsPack {
     List<Setting> settings;
     /** Values can be Float, Boolean, String or List of String. */
     Map<String, Object> values;
-    Map<String, Map<String, String>> localizationKeys;
+    List<Localization> localizationKeys;
+
+    @Value
+    public static class Localization {
+        String locKey;
+        Map<String, String> localizedValues;
+    }
 
     public interface Setting {
         String getText();

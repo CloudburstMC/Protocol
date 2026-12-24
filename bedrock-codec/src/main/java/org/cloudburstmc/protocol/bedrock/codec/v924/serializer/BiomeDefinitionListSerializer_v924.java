@@ -17,7 +17,12 @@ public class BiomeDefinitionListSerializer_v924 extends BiomeDefinitionListSeria
     protected void writeDefinitionChunkGen(ByteBuf buffer, BedrockCodecHelper helper, BiomeDefinitionChunkGenData definitionChunkGen,
                                            SequencedHashSet<String> strings) {
         super.writeDefinitionChunkGen(buffer, helper, definitionChunkGen, strings);
-        helper.writeOptionalNull(buffer, definitionChunkGen.getVillageType(), (b, n) -> b.writeByte(n.ordinal()));
+        writeVillageType(buffer, helper, definitionChunkGen);
+    }
+
+    protected void writeVillageType(ByteBuf buffer, BedrockCodecHelper helper, BiomeDefinitionChunkGenData data) {
+        Integer id = getBiomeEnumId(data.getVillageType(), data.getUnknownVillageTypeId());
+        helper.writeOptionalNull(buffer, id, ByteBuf::writeByte);
     }
 
     @Override
