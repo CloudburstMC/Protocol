@@ -1,6 +1,7 @@
 package org.cloudburstmc.protocol.bedrock.data.biome;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -23,6 +24,7 @@ public class BiomeCoordinateData {
     transient Indexable<String> maxValue;
     long gridOffset;
     long gridStepSize;
+    @JsonIgnore
     @Nullable
     EnumValue<RandomDistributionType> distributionValue;
 

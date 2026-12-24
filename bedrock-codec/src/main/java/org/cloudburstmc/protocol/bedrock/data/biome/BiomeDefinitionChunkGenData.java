@@ -1,5 +1,6 @@
 package org.cloudburstmc.protocol.bedrock.data.biome;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Value;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -46,6 +47,7 @@ public class BiomeDefinitionChunkGenData {
     /**
      * @since v924
      */
+    @JsonIgnore
     @Nullable
     EnumValue<VillageType> villageTypeValue;
     /**

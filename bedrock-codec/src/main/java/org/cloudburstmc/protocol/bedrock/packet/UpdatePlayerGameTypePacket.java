@@ -1,5 +1,6 @@
 package org.cloudburstmc.protocol.bedrock.packet;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -12,6 +13,7 @@ import org.cloudburstmc.protocol.common.util.EnumValue;
 @EqualsAndHashCode
 @ToString(doNotUseGetters = true)
 public class UpdatePlayerGameTypePacket implements BedrockPacket {
+    @JsonIgnore
     @Nullable
     private EnumValue<GameType> gameTypeValue;
     private long entityId;

@@ -1,5 +1,6 @@
 package org.cloudburstmc.protocol.bedrock.data;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Value;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -17,6 +18,7 @@ public class PassengerOfBlockArguments {
     Vector3f offset;
     float rotation;
     float rotationLimit;
+    @JsonIgnore
     @Nullable
     EnumValue<EmoteType> emoteTypeValue;
     /**

@@ -1,6 +1,7 @@
 package org.cloudburstmc.protocol.bedrock.data.biome;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -19,6 +20,7 @@ import java.util.List;
 public class BiomeScatterParamData {
 
     List<BiomeCoordinateData> coordinates;
+    @JsonIgnore
     @Nullable
     EnumValue<CoordinateEvaluationOrder> evalOrderValue;
     ExpressionOp chancePercentType;

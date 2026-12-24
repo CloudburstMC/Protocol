@@ -1,5 +1,6 @@
 package org.cloudburstmc.protocol.bedrock.packet;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -14,13 +15,17 @@ import org.cloudburstmc.protocol.common.util.EnumValue;
 @EqualsAndHashCode(doNotUseGetters = true)
 @ToString(doNotUseGetters = true)
 public class SetPlayerInventoryOptionsPacket implements BedrockPacket {
+    @JsonIgnore
     @Nullable
     private EnumValue<InventoryTabLeft> leftTabValue;
+    @JsonIgnore
     @Nullable
     private EnumValue<InventoryTabRight> rightTabValue;
     private boolean filtering;
+    @JsonIgnore
     @Nullable
     private EnumValue<InventoryLayout> layoutValue;
+    @JsonIgnore
     @Nullable
     private EnumValue<InventoryLayout> craftingLayoutValue;
 

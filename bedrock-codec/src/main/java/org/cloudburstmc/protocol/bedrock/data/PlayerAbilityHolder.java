@@ -1,5 +1,6 @@
 package org.cloudburstmc.protocol.bedrock.data;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.protocol.bedrock.data.command.CommandPermission;
 import org.cloudburstmc.protocol.common.util.EnumValue;
@@ -20,6 +21,7 @@ public interface PlayerAbilityHolder {
     void setCommandPermission(@Nullable CommandPermission commandPermission);
 
     /** @since v2272 */
+    @JsonIgnore
     @Nullable
     default EnumValue<PlayerPermission> getPlayerPermissionValue() {
         return EnumValue.ofNullable(getPlayerPermission());
@@ -31,6 +33,7 @@ public interface PlayerAbilityHolder {
     }
 
     /** @since v2272 */
+    @JsonIgnore
     @Nullable
     default EnumValue<CommandPermission> getCommandPermissionValue() {
         return EnumValue.ofNullable(getCommandPermission());
