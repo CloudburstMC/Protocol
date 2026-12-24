@@ -13,6 +13,7 @@ import org.cloudburstmc.protocol.bedrock.data.entity.EntityLinkData;
 import org.cloudburstmc.protocol.bedrock.data.entity.EntityProperties;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
 import org.cloudburstmc.protocol.common.PacketSignal;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 
 import java.util.List;
 import java.util.UUID;
@@ -21,12 +22,6 @@ import java.util.UUID;
 @EqualsAndHashCode(doNotUseGetters = true)
 @ToString(doNotUseGetters = true)
 public class AddPlayerPacket implements BedrockPacket, PlayerAbilityHolder {
-    /** Raw IDs for unknown enum values since v2272. Known values use the typed fields. */
-    @Nullable
-    private Integer unknownPlayerPermissionId;
-    @Nullable
-    private Integer unknownCommandPermissionId;
-
     private EntityDataMap metadata = new EntityDataMap();
     private List<EntityLinkData> entityLinks = new ObjectArrayList<>();
     private UUID uuid;
@@ -57,12 +52,6 @@ public class AddPlayerPacket implements BedrockPacket, PlayerAbilityHolder {
     @Nullable
     private PassengerOfBlockArguments passengerOfBlockArguments;
 
-    public void setAdventureSettings(AdventureSettingsPacket adventureSettings) {
-        this.adventureSettings = adventureSettings;
-        this.unknownPlayerPermissionId = null;
-        this.unknownCommandPermissionId = null;
-    }
-
     public void setUniqueEntityId(long uniqueEntityId) {
         this.uniqueEntityId = uniqueEntityId;
         this.adventureSettings.setUniqueEntityId(uniqueEntityId);
@@ -76,7 +65,6 @@ public class AddPlayerPacket implements BedrockPacket, PlayerAbilityHolder {
 
     @Override
     public void setPlayerPermission(@Nullable PlayerPermission playerPermission) {
-        this.unknownPlayerPermissionId = null;
         this.adventureSettings.setPlayerPermission(playerPermission);
     }
 
@@ -88,24 +76,29 @@ public class AddPlayerPacket implements BedrockPacket, PlayerAbilityHolder {
 
     @Override
     public void setCommandPermission(@Nullable CommandPermission commandPermission) {
-        this.unknownCommandPermissionId = null;
         this.adventureSettings.setCommandPermission(commandPermission);
     }
 
     @Override
-    public void setUnknownPlayerPermissionId(@Nullable Integer id) {
-        if (id != null) {
-            this.adventureSettings.setPlayerPermission(null);
-        }
-        this.unknownPlayerPermissionId = id;
+    @Nullable
+    public EnumValue<PlayerPermission> getPlayerPermissionValue() {
+        return this.adventureSettings.getPlayerPermissionValue();
     }
 
     @Override
-    public void setUnknownCommandPermissionId(@Nullable Integer id) {
-        if (id != null) {
-            this.adventureSettings.setCommandPermission(null);
-        }
-        this.unknownCommandPermissionId = id;
+    public void setPlayerPermissionValue(@Nullable EnumValue<PlayerPermission> value) {
+        this.adventureSettings.setPlayerPermissionValue(value);
+    }
+
+    @Override
+    @Nullable
+    public EnumValue<CommandPermission> getCommandPermissionValue() {
+        return this.adventureSettings.getCommandPermissionValue();
+    }
+
+    @Override
+    public void setCommandPermissionValue(@Nullable EnumValue<CommandPermission> value) {
+        this.adventureSettings.setCommandPermissionValue(value);
     }
 
     @Override

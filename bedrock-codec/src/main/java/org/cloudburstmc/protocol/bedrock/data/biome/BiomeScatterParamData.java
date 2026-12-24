@@ -8,18 +8,19 @@ import lombok.Value;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.protocol.bedrock.data.CoordinateEvaluationOrder;
 import org.cloudburstmc.protocol.bedrock.data.ExpressionOp;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 import org.cloudburstmc.protocol.common.util.index.Indexable;
 import org.cloudburstmc.protocol.common.util.index.Unindexed;
 
 import java.util.List;
 
 @Value
-@AllArgsConstructor
+@AllArgsConstructor(staticName = "of")
 public class BiomeScatterParamData {
 
     List<BiomeCoordinateData> coordinates;
     @Nullable
-    CoordinateEvaluationOrder evalOrder;
+    EnumValue<CoordinateEvaluationOrder> evalOrderValue;
     ExpressionOp chancePercentType;
     @Getter(AccessLevel.NONE)
     transient Indexable<String> chancePercent;
@@ -28,24 +29,21 @@ public class BiomeScatterParamData {
     ExpressionOp iterationsType;
     @Getter(AccessLevel.NONE)
     transient Indexable<String> iterations;
-    /** Raw ID if the enum value is unknown since v2272. */
-    @Nullable
-    Integer unknownEvalOrderId;
 
     @Deprecated
     public BiomeScatterParamData(List<BiomeCoordinateData> coordinates, CoordinateEvaluationOrder evalOrder,
                                  ExpressionOp chancePercentType, Indexable<String> chancePercent, int chanceNumerator,
                                  int changeDenominator, ExpressionOp iterationsType, Indexable<String> iterations) {
-        this(coordinates, evalOrder, chancePercentType, chancePercent, chanceNumerator,
-                changeDenominator, iterationsType, iterations, null);
+        this(coordinates, EnumValue.ofNullable(evalOrder), chancePercentType, chancePercent, chanceNumerator,
+                changeDenominator, iterationsType, iterations);
     }
 
     @JsonCreator
     public BiomeScatterParamData(List<BiomeCoordinateData> coordinates, CoordinateEvaluationOrder evalOrder,
                                  ExpressionOp chancePercentType, String chancePercent, int chanceNumerator,
                                  int changeDenominator, ExpressionOp iterationsType, String iterations) {
-        this(coordinates, evalOrder, chancePercentType, new Unindexed<>(chancePercent), chanceNumerator,
-                changeDenominator, iterationsType, new Unindexed<>(iterations), null);
+        this(coordinates, EnumValue.ofNullable(evalOrder), chancePercentType, new Unindexed<>(chancePercent), chanceNumerator,
+                changeDenominator, iterationsType, new Unindexed<>(iterations));
     }
 
     public String getChancePercent() {
@@ -56,7 +54,8 @@ public class BiomeScatterParamData {
         return iterations.get();
     }
 
-    public boolean isEvalOrderKnown() {
-        return evalOrder != null;
+    @Nullable
+    public CoordinateEvaluationOrder getEvalOrder() {
+        return EnumValue.unwrap(evalOrderValue);
     }
 }

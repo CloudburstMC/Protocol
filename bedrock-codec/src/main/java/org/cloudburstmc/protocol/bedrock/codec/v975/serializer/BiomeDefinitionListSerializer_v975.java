@@ -5,6 +5,7 @@ import org.cloudburstmc.protocol.bedrock.codec.BedrockCodecHelper;
 import org.cloudburstmc.protocol.bedrock.codec.v924.serializer.BiomeDefinitionListSerializer_v924;
 import org.cloudburstmc.protocol.bedrock.data.VillageType;
 import org.cloudburstmc.protocol.bedrock.data.biome.*;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 import org.cloudburstmc.protocol.common.util.SequencedHashSet;
 
 import java.util.ArrayList;
@@ -83,21 +84,19 @@ public class BiomeDefinitionListSerializer_v975 extends BiomeDefinitionListSeria
 
         List<BiomeReplacementData> replacementsData = helper.readOptional(buffer, null, this::readBiomeReplacementsData);
 
-        Integer villageId = helper.readOptional(buffer, null, buf -> (int) buf.readUnsignedByte());
-        VillageType villageType = villageId == null ? null : readBiomeEnum(VillageType.values(), villageId);
+        EnumValue<VillageType> villageType = readVillageType(buffer, helper);
 
         BiomeSurfaceBuilderData surfaceBuilderData = helper.readOptional(buffer, null, this::readBiomeSurfaceBuilderData);
 
         BiomeSurfaceBuilderData subsurfaceBuilderData = helper.readOptional(buffer, null, this::readBiomeSurfaceBuilderData);
 
-        return new BiomeDefinitionChunkGenData(climate, consolidatedFeatures,
+        return BiomeDefinitionChunkGenData.of(climate, consolidatedFeatures,
                 mountainParams, surfaceMaterialAdjustment,
                 null, false, false,
                 false, false,
                 null, null,
                 overworldGenRules, multinoiseGenRules,
-                legacyWorldGenRules, replacementsData, villageType, surfaceBuilderData, subsurfaceBuilderData,
-                villageType == null ? villageId : null);
+                legacyWorldGenRules, replacementsData, villageType, surfaceBuilderData, subsurfaceBuilderData);
     }
 
     protected BiomeSurfaceBuilderData readBiomeSurfaceBuilderData(ByteBuf buffer, BedrockCodecHelper helper) {

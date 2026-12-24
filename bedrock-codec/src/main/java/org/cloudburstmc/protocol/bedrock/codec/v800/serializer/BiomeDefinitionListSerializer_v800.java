@@ -31,8 +31,8 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
 
     private static final BiomeTemperatureCategory[] TEMPERATURE_CATEGORIES = BiomeTemperatureCategory.values();
     private static final ExpressionOp[] EXPRESSION_OPS = ExpressionOp.values();
-    private static final CoordinateEvaluationOrder[] EVALUATION_ORDERS = CoordinateEvaluationOrder.values();
-    private static final RandomDistributionType[] RANDOM_DISTRIBUTION_TYPES = RandomDistributionType.values();
+    private static final TypeMap<CoordinateEvaluationOrder> EVALUATION_ORDERS = TypeMap.fromEnum(CoordinateEvaluationOrder.class, 5);
+    private static final TypeMap<RandomDistributionType> RANDOM_DISTRIBUTION_TYPES = TypeMap.fromEnum(RandomDistributionType.class, 6);
 
     @Override
     public void serialize(ByteBuf buffer, BedrockCodecHelper helper, BiomeDefinitionListPacket packet) {
@@ -236,7 +236,7 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
                                      SequencedHashSet<String> strings) {
         helper.writeArray(buffer, scatterParam.getCoordinates(),
                 (buf, aHelper, coordinate) -> this.writeCoordinate(buf, aHelper, coordinate, strings));
-        VarInts.writeInt(buffer, getBiomeEnumId(scatterParam.getEvalOrder(), scatterParam.getUnknownEvalOrderId()));
+        VarInts.writeInt(buffer, getBiomeEnumId(EVALUATION_ORDERS, scatterParam.getEvalOrderValue()));
         VarInts.writeInt(buffer, scatterParam.getChancePercentType() == null ? -1 : scatterParam.getChancePercentType().ordinal());
         buffer.writeShortLE(strings.addAndGetIndex(scatterParam.getChancePercent()));
         buffer.writeIntLE(scatterParam.getChanceNumerator());
@@ -249,8 +249,7 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
         List<BiomeCoordinateData> coordinates = new ObjectArrayList<>();
         helper.readArray(buffer, coordinates,
                 (buf, aHelper) -> this.readCoordinate(buf, aHelper, strings));
-        int orderId = VarInts.readInt(buffer);
-        CoordinateEvaluationOrder evalOrder = readBiomeEnum(EVALUATION_ORDERS, orderId);
+        EnumValue<CoordinateEvaluationOrder> evalOrder = readBiomeEnum(EVALUATION_ORDERS, VarInts.readInt(buffer));
         int chancePercentTypeInt = VarInts.readInt(buffer);
         ExpressionOp chancePercentType = chancePercentTypeInt == -1 ? null : EXPRESSION_OPS[chancePercentTypeInt];
         Indexed<String> chancePercent = new Indexed<>(strings, buffer.readUnsignedShortLE());
@@ -260,20 +259,17 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
         ExpressionOp iterationsType = iterationTypeInt == -1 ? null : EXPRESSION_OPS[iterationTypeInt];
         Indexed<String> iterations = new Indexed<>(strings, buffer.readUnsignedShortLE());
 
-        return new BiomeScatterParamData(coordinates, evalOrder, chancePercentType,
+        return BiomeScatterParamData.of(coordinates, evalOrder, chancePercentType,
                 chancePercent, chanceNumerator, chanceDenominator,
-                iterationsType, iterations, evalOrder == null ? orderId : null);
+                iterationsType, iterations);
     }
 
-    protected Integer getBiomeEnumId(Enum<?> value, Integer unknownId) {
-        if (unknownId != null) {
-            throw new IllegalArgumentException("Unknown biome enum ID " + unknownId);
-        }
-        return value == null ? null : value.ordinal();
+    protected <E extends Enum<E>> int getBiomeEnumId(TypeMap<E> types, EnumValue<E> value) {
+        return types.getId(value.requireKnown());
     }
 
-    protected <T extends Enum<T>> T readBiomeEnum(T[] values, int id) {
-        return values[id];
+    protected <E extends Enum<E>> EnumValue<E> readBiomeEnum(TypeMap<E> types, int id) {
+        return EnumValue.known(types.getType(id));
     }
 
     protected void writeCoordinate(ByteBuf buffer, BedrockCodecHelper helper, BiomeCoordinateData coordinate,
@@ -284,7 +280,7 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
         buffer.writeShortLE(strings.addAndGetIndex(coordinate.getMaxValue()));
         buffer.writeIntLE((int) coordinate.getGridOffset());
         buffer.writeIntLE((int) coordinate.getGridStepSize());
-        VarInts.writeInt(buffer, getBiomeEnumId(coordinate.getDistribution(), coordinate.getUnknownDistributionId()));
+        VarInts.writeInt(buffer, getBiomeEnumId(RANDOM_DISTRIBUTION_TYPES, coordinate.getDistributionValue()));
     }
 
     protected BiomeCoordinateData readCoordinate(ByteBuf buffer, BedrockCodecHelper helper, List<String> strings) {
@@ -294,11 +290,10 @@ public class BiomeDefinitionListSerializer_v800 implements BedrockPacketSerializ
         Indexed<String> maxValue = new Indexed<>(strings, buffer.readUnsignedShortLE());
         long gridOffset = buffer.readUnsignedIntLE();
         long gridStepSize = buffer.readUnsignedIntLE();
-        int distributionId = VarInts.readInt(buffer);
-        RandomDistributionType distribution = readBiomeEnum(RANDOM_DISTRIBUTION_TYPES, distributionId);
+        EnumValue<RandomDistributionType> distribution = readBiomeEnum(RANDOM_DISTRIBUTION_TYPES, VarInts.readInt(buffer));
 
-        return new BiomeCoordinateData(minValueType, minValue, maxValueType,
-                maxValue, gridOffset, gridStepSize, distribution, distribution == null ? distributionId : null);
+        return BiomeCoordinateData.of(minValueType, minValue, maxValueType,
+                maxValue, gridOffset, gridStepSize, distribution);
     }
 
     protected void writeMountainParamsData(ByteBuf buffer, BedrockCodecHelper helper, BiomeMountainParamsData mountainParams) {

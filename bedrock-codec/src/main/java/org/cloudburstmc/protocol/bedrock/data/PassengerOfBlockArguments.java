@@ -5,11 +5,12 @@ import lombok.Value;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.math.vector.Vector3f;
 import org.cloudburstmc.math.vector.Vector3i;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 
 import java.util.UUID;
 
 @Value
-@AllArgsConstructor
+@AllArgsConstructor(staticName = "of")
 public class PassengerOfBlockArguments {
 
     Vector3i blockPos;
@@ -17,7 +18,7 @@ public class PassengerOfBlockArguments {
     float rotation;
     float rotationLimit;
     @Nullable
-    EmoteType emoteType;
+    EnumValue<EmoteType> emoteTypeValue;
     /**
      * @since v2259
      */
@@ -26,17 +27,15 @@ public class PassengerOfBlockArguments {
      * @since v2259
      */
     UUID packId;
-    /** Raw ID if the enum value is unknown since v2272. */
-    @Nullable
-    Integer unknownEmoteTypeId;
 
     public PassengerOfBlockArguments(Vector3i blockPos, Vector3f offset, float rotation, float rotationLimit,
                                      EmoteType emoteType, long blockType, UUID packId) {
-        this(blockPos, offset, rotation, rotationLimit, emoteType, blockType, packId, null);
+        this(blockPos, offset, rotation, rotationLimit, EnumValue.ofNullable(emoteType), blockType, packId);
     }
 
-    public boolean isEmoteTypeKnown() {
-        return emoteType != null;
+    @Nullable
+    public EmoteType getEmoteType() {
+        return EnumValue.unwrap(emoteTypeValue);
     }
 
     public enum EmoteType {

@@ -14,12 +14,13 @@ import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.ItemSt
 import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.TextProcessingEventOrigin;
 import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.action.ItemStackRequestActionType;
 import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.response.ItemStackResponseContainer;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 import org.cloudburstmc.protocol.common.util.TypeMap;
 
 public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
-    private static final EmoteType[] EMOTES = EmoteType.values();
-    private static final PlayerPermission[] PLAYER_PERMISSIONS = PlayerPermission.values();
-    private static final CommandPermission[] COMMAND_PERMISSIONS = CommandPermission.values();
+    private static final TypeMap<EmoteType> EMOTES = TypeMap.fromEnum(EmoteType.class, 2);
+    private static final TypeMap<PlayerPermission> PLAYER_PERMISSIONS = TypeMap.fromEnum(PlayerPermission.class, 3);
+    private static final TypeMap<CommandPermission> COMMAND_PERMISSIONS = TypeMap.fromEnum(CommandPermission.class, 5);
 
     public BedrockCodecHelper_v2272(EntityDataTypeMap entityData, TypeMap<Class<?>> gameRulesTypes,
                                     TypeMap<ItemStackRequestActionType> stackRequestActionTypes, TypeMap<ContainerSlotType> containerSlotTypes,
@@ -29,26 +30,21 @@ public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
 
     @Override
     public FullContainerName readFullContainerName(ByteBuf buffer) {
-        int id = buffer.readUnsignedByte();
-        ContainerSlotType type = this.containerSlotTypes.getTypeUnsafe(id);
+        EnumValue<ContainerSlotType> container = EnumValue.decode(this.containerSlotTypes, buffer.readUnsignedByte());
         Integer dynamicId = this.readOptional(buffer, null, ByteBuf::readIntLE);
-        return new FullContainerName(type, dynamicId, type == null ? id : null);
+        return FullContainerName.of(container, dynamicId);
     }
 
     @Override
     public void writeFullContainerName(ByteBuf buffer, FullContainerName name) {
-        if (name.isContainerKnown()) {
-            super.writeFullContainerName(buffer, name);
-        } else {
-            buffer.writeByte(name.getUnknownContainerId());
-            this.writeOptionalNull(buffer, name.getDynamicId(), ByteBuf::writeIntLE);
-        }
+        buffer.writeByte(name.getContainerValue().encodeUnsignedByte(this.containerSlotTypes));
+        this.writeOptionalNull(buffer, name.getDynamicId(), ByteBuf::writeIntLE);
     }
 
     // FullContainerName permits unknown IDs, but stack requests and responses require a known container.
     private static void checkStackContainer(FullContainerName name) {
-        if (!name.isContainerKnown()) {
-            throw new IllegalArgumentException("Unknown item stack container " + name.getUnknownContainerId());
+        if (name.getContainer() == null) {
+            throw new IllegalArgumentException("Unknown item stack container " + name.getContainerValue());
         }
     }
 
@@ -81,20 +77,16 @@ public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
     @Override
     public void readPlayerAbilities(ByteBuf buffer, PlayerAbilityHolder holder) {
         holder.setUniqueEntityId(buffer.readLongLE());
-        int playerId = buffer.readUnsignedByte();
-        int commandId = buffer.readUnsignedByte();
-        holder.setPlayerPermission(playerId < PLAYER_PERMISSIONS.length ? PLAYER_PERMISSIONS[playerId] : null);
-        holder.setCommandPermission(commandId < COMMAND_PERMISSIONS.length ? COMMAND_PERMISSIONS[commandId] : null);
-        holder.setUnknownPlayerPermissionId(playerId < PLAYER_PERMISSIONS.length ? null : playerId);
-        holder.setUnknownCommandPermissionId(commandId < COMMAND_PERMISSIONS.length ? null : commandId);
+        holder.setPlayerPermissionValue(EnumValue.decode(PLAYER_PERMISSIONS, buffer.readUnsignedByte()));
+        holder.setCommandPermissionValue(EnumValue.decode(COMMAND_PERMISSIONS, buffer.readUnsignedByte()));
         this.readList(buffer, holder.getAbilityLayers(), (buf, h) -> this.readAbilityLayer(buf));
     }
 
     @Override
     public void writePlayerAbilities(ByteBuf buffer, PlayerAbilityHolder holder) {
         buffer.writeLongLE(holder.getUniqueEntityId());
-        buffer.writeByte(holder.isPlayerPermissionKnown() ? holder.getPlayerPermission().ordinal() : holder.getUnknownPlayerPermissionId());
-        buffer.writeByte(holder.isCommandPermissionKnown() ? holder.getCommandPermission().ordinal() : holder.getUnknownCommandPermissionId());
+        buffer.writeByte(holder.getPlayerPermissionValue().encodeUnsignedByte(PLAYER_PERMISSIONS));
+        buffer.writeByte(holder.getCommandPermissionValue().encodeUnsignedByte(COMMAND_PERMISSIONS));
         this.writeArray(buffer, holder.getAbilityLayers(), this::writeAbilityLayer);
     }
 
@@ -104,10 +96,8 @@ public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
         Vector3f offset = readVector3f(buf);
         float rotation = buf.readFloatLE();
         float limit = buf.readFloatLE();
-        int id = buf.readUnsignedByte();
-        EmoteType emote = id < EMOTES.length ? EMOTES[id] : null;
-        return new PassengerOfBlockArguments(pos, offset, rotation, limit, emote, buf.readLongLE(), readUuid(buf),
-                emote == null ? id : null);
+        EnumValue<EmoteType> emote = EnumValue.decode(EMOTES, buf.readUnsignedByte());
+        return PassengerOfBlockArguments.of(pos, offset, rotation, limit, emote, buf.readLongLE(), readUuid(buf));
     }
 
     @Override
@@ -116,7 +106,7 @@ public class BedrockCodecHelper_v2272 extends BedrockCodecHelper_v2259 {
         writeVector3f(buf, args.getOffset());
         buf.writeFloatLE(args.getRotation());
         buf.writeFloatLE(args.getRotationLimit());
-        buf.writeByte(args.isEmoteTypeKnown() ? args.getEmoteType().ordinal() : args.getUnknownEmoteTypeId());
+        buf.writeByte(args.getEmoteTypeValue().encodeUnsignedByte(EMOTES));
         buf.writeLongLE(args.getBlockType());
         writeUuid(buf, args.getPackId());
     }

@@ -8,93 +8,56 @@ import org.cloudburstmc.protocol.bedrock.data.inventory.InventoryLayout;
 import org.cloudburstmc.protocol.bedrock.data.inventory.InventoryTabLeft;
 import org.cloudburstmc.protocol.bedrock.data.inventory.InventoryTabRight;
 import org.cloudburstmc.protocol.common.PacketSignal;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 
 @Data
 @EqualsAndHashCode(doNotUseGetters = true)
 @ToString(doNotUseGetters = true)
 public class SetPlayerInventoryOptionsPacket implements BedrockPacket {
-    /** Raw IDs for unknown enum values since v2272. Known values use the typed fields. */
     @Nullable
-    private Integer unknownLeftTabId;
+    private EnumValue<InventoryTabLeft> leftTabValue;
     @Nullable
-    private Integer unknownRightTabId;
-    @Nullable
-    private Integer unknownLayoutId;
-    @Nullable
-    private Integer unknownCraftingLayoutId;
-
-    @Nullable
-    private InventoryTabLeft leftTab;
-    @Nullable
-    private InventoryTabRight rightTab;
+    private EnumValue<InventoryTabRight> rightTabValue;
     private boolean filtering;
     @Nullable
-    private InventoryLayout layout;
+    private EnumValue<InventoryLayout> layoutValue;
     @Nullable
-    private InventoryLayout craftingLayout;
+    private EnumValue<InventoryLayout> craftingLayoutValue;
+
+    @Nullable
+    public InventoryTabLeft getLeftTab() {
+        return EnumValue.unwrap(leftTabValue);
+    }
 
     public void setLeftTab(@Nullable InventoryTabLeft leftTab) {
-        this.leftTab = leftTab;
-        this.unknownLeftTabId = null;
+        this.leftTabValue = EnumValue.ofNullable(leftTab);
     }
 
-    public void setUnknownLeftTabId(@Nullable Integer id) {
-        if (id != null) {
-            this.leftTab = null;
-        }
-        this.unknownLeftTabId = id;
-    }
-
-    public boolean isLeftTabKnown() {
-        return leftTab != null;
+    @Nullable
+    public InventoryTabRight getRightTab() {
+        return EnumValue.unwrap(rightTabValue);
     }
 
     public void setRightTab(@Nullable InventoryTabRight rightTab) {
-        this.rightTab = rightTab;
-        this.unknownRightTabId = null;
+        this.rightTabValue = EnumValue.ofNullable(rightTab);
     }
 
-    public void setUnknownRightTabId(@Nullable Integer id) {
-        if (id != null) {
-            this.rightTab = null;
-        }
-        this.unknownRightTabId = id;
-    }
-
-    public boolean isRightTabKnown() {
-        return rightTab != null;
+    @Nullable
+    public InventoryLayout getLayout() {
+        return EnumValue.unwrap(layoutValue);
     }
 
     public void setLayout(@Nullable InventoryLayout layout) {
-        this.layout = layout;
-        this.unknownLayoutId = null;
+        this.layoutValue = EnumValue.ofNullable(layout);
     }
 
-    public void setUnknownLayoutId(@Nullable Integer id) {
-        if (id != null) {
-            this.layout = null;
-        }
-        this.unknownLayoutId = id;
-    }
-
-    public boolean isLayoutKnown() {
-        return layout != null;
+    @Nullable
+    public InventoryLayout getCraftingLayout() {
+        return EnumValue.unwrap(craftingLayoutValue);
     }
 
     public void setCraftingLayout(@Nullable InventoryLayout craftingLayout) {
-        this.craftingLayout = craftingLayout;
-        this.unknownCraftingLayoutId = null;
-    }
-
-    public void setUnknownCraftingLayoutId(@Nullable Integer id) {
-        if (id != null) {
-            this.craftingLayout = null;
-        }
-        this.unknownCraftingLayoutId = id;
-    }
-
-    public boolean isCraftingLayoutKnown() {
-        return craftingLayout != null;
+        this.craftingLayoutValue = EnumValue.ofNullable(craftingLayout);
     }
 
     @Override

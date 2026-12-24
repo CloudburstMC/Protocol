@@ -31,7 +31,8 @@ public final class TypeMap<T> {
     public int getId(T value) {
         checkNotNull(value, "value");
         int index = toId.getInt(value);
-        checkArgument(index != -1, "No id found for %s", value);
+        // Signed wire IDs can include the map's default return value.
+        checkArgument(index != toId.defaultReturnValue() || toId.containsKey(value), "No id found for %s", value);
         return index;
     }
 

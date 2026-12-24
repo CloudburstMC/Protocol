@@ -10,6 +10,7 @@ import org.cloudburstmc.protocol.bedrock.data.PlayerAbilityHolder;
 import org.cloudburstmc.protocol.bedrock.data.PlayerPermission;
 import org.cloudburstmc.protocol.bedrock.data.command.CommandPermission;
 import org.cloudburstmc.protocol.common.PacketSignal;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 
 import java.util.List;
 
@@ -17,45 +18,33 @@ import java.util.List;
 @EqualsAndHashCode(doNotUseGetters = true)
 @ToString(doNotUseGetters = true)
 public class UpdateAbilitiesPacket implements BedrockPacket, PlayerAbilityHolder {
-    /** Raw IDs for unknown enum values since v2272. Known values use the typed fields. */
-    @Nullable
-    private Integer unknownPlayerPermissionId;
-    @Nullable
-    private Integer unknownCommandPermissionId;
-
     private long uniqueEntityId;
     @Nullable
-    private PlayerPermission playerPermission;
+    private EnumValue<PlayerPermission> playerPermissionValue;
     @Nullable
-    private CommandPermission commandPermission;
+    private EnumValue<CommandPermission> commandPermissionValue;
     private List<AbilityLayer> abilityLayers = new ObjectArrayList<>();
 
     @Override
-    public void setPlayerPermission(@Nullable PlayerPermission playerPermission) {
-        this.playerPermission = playerPermission;
-        this.unknownPlayerPermissionId = null;
+    @Nullable
+    public PlayerPermission getPlayerPermission() {
+        return EnumValue.unwrap(playerPermissionValue);
     }
 
     @Override
-    public void setUnknownPlayerPermissionId(@Nullable Integer id) {
-        if (id != null) {
-            this.playerPermission = null;
-        }
-        this.unknownPlayerPermissionId = id;
+    public void setPlayerPermission(@Nullable PlayerPermission playerPermission) {
+        this.playerPermissionValue = EnumValue.ofNullable(playerPermission);
+    }
+
+    @Override
+    @Nullable
+    public CommandPermission getCommandPermission() {
+        return EnumValue.unwrap(commandPermissionValue);
     }
 
     @Override
     public void setCommandPermission(@Nullable CommandPermission commandPermission) {
-        this.commandPermission = commandPermission;
-        this.unknownCommandPermissionId = null;
-    }
-
-    @Override
-    public void setUnknownCommandPermissionId(@Nullable Integer id) {
-        if (id != null) {
-            this.commandPermission = null;
-        }
-        this.unknownCommandPermissionId = id;
+        this.commandPermissionValue = EnumValue.ofNullable(commandPermission);
     }
 
     @Override

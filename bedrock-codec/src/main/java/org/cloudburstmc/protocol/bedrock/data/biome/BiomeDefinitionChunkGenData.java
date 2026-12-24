@@ -4,11 +4,12 @@ import lombok.AllArgsConstructor;
 import lombok.Value;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.protocol.bedrock.data.VillageType;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 
 import java.util.List;
 
 @Value
-@AllArgsConstructor
+@AllArgsConstructor(staticName = "of")
 public class BiomeDefinitionChunkGenData {
     @Nullable
     BiomeClimateData climate;
@@ -46,7 +47,7 @@ public class BiomeDefinitionChunkGenData {
      * @since v924
      */
     @Nullable
-    VillageType villageType;
+    EnumValue<VillageType> villageTypeValue;
     /**
      * @since v975
      */
@@ -57,9 +58,6 @@ public class BiomeDefinitionChunkGenData {
      */
     @Nullable
     BiomeSurfaceBuilderData subsurfaceBuilderData;
-    /** Raw ID if the enum value is unknown since v2272. */
-    @Nullable
-    Integer unknownVillageTypeId;
 
     public BiomeDefinitionChunkGenData(BiomeClimateData climate, List<BiomeConsolidatedFeatureData> consolidatedFeatures,
                                        BiomeMountainParamsData mountainParams, BiomeSurfaceMaterialAdjustmentData surfaceMaterialAdjustment,
@@ -73,13 +71,11 @@ public class BiomeDefinitionChunkGenData {
         this(climate, consolidatedFeatures, mountainParams, surfaceMaterialAdjustment, surfaceMaterial,
                 hasDefaultOverworldSurface, hasSwampSurface, hasFrozenOceanSurface, hasTheEndSurface, mesaSurface,
                 cappedSurface, overworldGenRules, multinoiseGenRules, legacyWorldGenRules, biomeReplacements,
-                villageType, surfaceBuilderData, subsurfaceBuilderData, null);
+                EnumValue.ofNullable(villageType), surfaceBuilderData, subsurfaceBuilderData);
     }
 
-    /**
-     * If the optional village type is absent, both the type and its raw ID are null.
-     */
-    public boolean isVillageTypeKnown() {
-        return villageType != null;
+    @Nullable
+    public VillageType getVillageType() {
+        return EnumValue.unwrap(villageTypeValue);
     }
 }

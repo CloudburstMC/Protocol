@@ -1,36 +1,29 @@
 package org.cloudburstmc.protocol.bedrock.codec.v2272.serializer;
 
 import io.netty.buffer.ByteBuf;
+import lombok.RequiredArgsConstructor;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockCodecHelper;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockPacketSerializer;
 import org.cloudburstmc.protocol.bedrock.data.GameType;
 import org.cloudburstmc.protocol.bedrock.packet.UpdatePlayerGameTypePacket;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 import org.cloudburstmc.protocol.common.util.TypeMap;
 import org.cloudburstmc.protocol.common.util.VarInts;
 
+@RequiredArgsConstructor
 public class UpdatePlayerGameTypeSerializer_v2272 implements BedrockPacketSerializer<UpdatePlayerGameTypePacket> {
-    public static final UpdatePlayerGameTypeSerializer_v2272 INSTANCE = new UpdatePlayerGameTypeSerializer_v2272();
-
-    private static final TypeMap<GameType> GAME_TYPES = TypeMap.builder(GameType.class)
-            .insert(0, GameType.SURVIVAL)
-            .insert(1, GameType.CREATIVE)
-            .insert(2, GameType.ADVENTURE)
-            .insert(5, GameType.DEFAULT)
-            .insert(6, GameType.SPECTATOR)
-            .build();
+    protected final TypeMap<GameType> gameTypes;
 
     @Override
     public void serialize(ByteBuf buffer, BedrockCodecHelper helper, UpdatePlayerGameTypePacket packet) {
-        VarInts.writeInt(buffer, packet.isGameTypeKnown() ? GAME_TYPES.getId(packet.getGameType()) : packet.getUnknownGameTypeId());
+        VarInts.writeInt(buffer, packet.getGameTypeValue().encode(gameTypes));
         VarInts.writeLong(buffer, packet.getEntityId());
         VarInts.writeUnsignedLong(buffer, packet.getTick());
     }
 
     @Override
     public void deserialize(ByteBuf buffer, BedrockCodecHelper helper, UpdatePlayerGameTypePacket packet) {
-        int id = VarInts.readInt(buffer);
-        packet.setGameType(GAME_TYPES.getTypeUnsafe(id));
-        packet.setUnknownGameTypeId(packet.isGameTypeKnown() ? null : id);
+        packet.setGameTypeValue(EnumValue.decode(gameTypes, VarInts.readInt(buffer)));
         packet.setEntityId(VarInts.readLong(buffer));
         packet.setTick(VarInts.readUnsignedLong(buffer));
     }

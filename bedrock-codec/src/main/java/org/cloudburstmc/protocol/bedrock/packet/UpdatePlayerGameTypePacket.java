@@ -6,37 +6,27 @@ import lombok.ToString;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.protocol.bedrock.data.GameType;
 import org.cloudburstmc.protocol.common.PacketSignal;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 
 @Data
 @EqualsAndHashCode
 @ToString(doNotUseGetters = true)
 public class UpdatePlayerGameTypePacket implements BedrockPacket {
-    /** Raw ID if the game type is unknown since v2272. */
     @Nullable
-    private Integer unknownGameTypeId;
-
-    @Nullable
-    private GameType gameType;
+    private EnumValue<GameType> gameTypeValue;
     private long entityId;
     /**
      * @since v671
      */
     private long tick;
 
+    @Nullable
+    public GameType getGameType() {
+        return EnumValue.unwrap(gameTypeValue);
+    }
+
     public void setGameType(@Nullable GameType gameType) {
-        this.gameType = gameType;
-        this.unknownGameTypeId = null;
-    }
-
-    public void setUnknownGameTypeId(@Nullable Integer id) {
-        if (id != null) {
-            this.gameType = null;
-        }
-        this.unknownGameTypeId = id;
-    }
-
-    public boolean isGameTypeKnown() {
-        return gameType != null;
+        this.gameTypeValue = EnumValue.ofNullable(gameType);
     }
 
     @Override

@@ -3,27 +3,25 @@ package org.cloudburstmc.protocol.bedrock.data.inventory;
 import lombok.AllArgsConstructor;
 import lombok.Value;
 import org.checkerframework.checker.nullness.qual.Nullable;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 
 @Value
-@AllArgsConstructor
+@AllArgsConstructor(staticName = "of")
 public class FullContainerName {
     @Nullable
-    private final ContainerSlotType container;
+    private final EnumValue<ContainerSlotType> containerValue;
     /**
      * May be null if not present since v729
      */
     @Nullable
     private final Integer dynamicId;
 
-    /** Raw ID if the enum value is unknown since v2272. */
-    @Nullable
-    private final Integer unknownContainerId;
-
     public FullContainerName(ContainerSlotType container, Integer dynamicId) {
-        this(container, dynamicId, null);
+        this(EnumValue.ofNullable(container), dynamicId);
     }
 
-    public boolean isContainerKnown() {
-        return container != null;
+    @Nullable
+    public ContainerSlotType getContainer() {
+        return EnumValue.unwrap(containerValue);
     }
 }

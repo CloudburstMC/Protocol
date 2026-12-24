@@ -2,6 +2,7 @@ package org.cloudburstmc.protocol.bedrock.data;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.cloudburstmc.protocol.bedrock.data.command.CommandPermission;
+import org.cloudburstmc.protocol.common.util.EnumValue;
 
 import java.util.List;
 
@@ -18,38 +19,26 @@ public interface PlayerAbilityHolder {
     CommandPermission getCommandPermission();
     void setCommandPermission(@Nullable CommandPermission commandPermission);
 
-    default boolean isPlayerPermissionKnown() {
-        return getPlayerPermission() != null;
+    /** @since v2272 */
+    @Nullable
+    default EnumValue<PlayerPermission> getPlayerPermissionValue() {
+        return EnumValue.ofNullable(getPlayerPermission());
+    }
+
+    /** @since v2272 */
+    default void setPlayerPermissionValue(@Nullable EnumValue<PlayerPermission> value) {
+        setPlayerPermission(value == null ? null : value.requireKnown());
     }
 
     /** @since v2272 */
     @Nullable
-    default Integer getUnknownPlayerPermissionId() {
-        return null;
+    default EnumValue<CommandPermission> getCommandPermissionValue() {
+        return EnumValue.ofNullable(getCommandPermission());
     }
 
     /** @since v2272 */
-    default void setUnknownPlayerPermissionId(@Nullable Integer id) {
-        if (id != null) {
-            throw new UnsupportedOperationException("This holder cannot preserve unknown permission IDs");
-        }
-    }
-
-    default boolean isCommandPermissionKnown() {
-        return getCommandPermission() != null;
-    }
-
-    /** @since v2272 */
-    @Nullable
-    default Integer getUnknownCommandPermissionId() {
-        return null;
-    }
-
-    /** @since v2272 */
-    default void setUnknownCommandPermissionId(@Nullable Integer id) {
-        if (id != null) {
-            throw new UnsupportedOperationException("This holder cannot preserve unknown permission IDs");
-        }
+    default void setCommandPermissionValue(@Nullable EnumValue<CommandPermission> value) {
+        setCommandPermission(value == null ? null : value.requireKnown());
     }
 
     List<AbilityLayer> getAbilityLayers();
