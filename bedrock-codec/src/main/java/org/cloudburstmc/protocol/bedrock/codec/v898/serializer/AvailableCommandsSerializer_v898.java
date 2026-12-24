@@ -109,14 +109,15 @@ public class AvailableCommandsSerializer_v898 extends AvailableCommandsSerialize
     }
 
     @Override
-    protected void writeSubCommand(ByteBuf buffer, BedrockCodecHelper helper, List<String> values, ChainedSubCommandData data) {
+    protected void writeSubCommand(ByteBuf buffer, BedrockCodecHelper helper, List<String> values, List<CommandEnumData> enums, ChainedSubCommandData data) {
         helper.writeString(buffer, data.getName());
         helper.writeArray(buffer, data.getValues(), (buf, val) -> {
-            int first = values.indexOf(val.getFirst());
-            checkArgument(first > -1, "Invalid enum value detected: %s", val.getFirst());
+            int first = values.indexOf(val.getValue());
+            checkArgument(first > -1, "Invalid enum value detected: %s", val.getValue());
 
-            int second = values.indexOf(val.getSecond());
-            checkArgument(second > -1, "Invalid enum value detected: %s", val.getSecond());
+            // The second index points into the enums, not the chained subcommand values
+            int second = enums.indexOf(val.getEnumData());
+            checkArgument(second > -1, "Invalid enum detected: %s", val.getEnumData());
 
             VarInts.writeUnsignedInt(buf, first);
             VarInts.writeUnsignedInt(buf, second);
@@ -124,14 +125,14 @@ public class AvailableCommandsSerializer_v898 extends AvailableCommandsSerialize
     }
 
     @Override
-    protected ChainedSubCommandData readSubCommand(ByteBuf buffer, BedrockCodecHelper helper, List<String> values) {
+    protected ChainedSubCommandData readSubCommand(ByteBuf buffer, BedrockCodecHelper helper, List<String> values, List<CommandEnumData> enums) {
         String name = helper.readString(buffer);
         ChainedSubCommandData data = new ChainedSubCommandData(name);
 
         helper.readArray(buffer, data.getValues(), buf -> {
             int first = VarInts.readUnsignedInt(buf);
             int second = VarInts.readUnsignedInt(buf);
-            return new ChainedSubCommandData.Value(values.get(first), values.get(second));
+            return new ChainedSubCommandData.Value(values.get(first), enums.get(second));
         });
         return data;
     }
