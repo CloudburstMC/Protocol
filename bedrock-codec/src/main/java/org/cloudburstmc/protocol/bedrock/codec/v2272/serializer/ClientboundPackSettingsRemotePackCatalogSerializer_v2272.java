@@ -1,6 +1,7 @@
 package org.cloudburstmc.protocol.bedrock.codec.v2272.serializer;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockCodecHelper;
 import org.cloudburstmc.protocol.bedrock.codec.BedrockPacketSerializer;
 import org.cloudburstmc.protocol.bedrock.codec.PackSettingValueCodec;
@@ -17,6 +18,10 @@ import java.util.UUID;
 
 public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements BedrockPacketSerializer<ClientboundPackSettingsRemotePackCatalogPacket> {
     public static final ClientboundPackSettingsRemotePackCatalogSerializer_v2272 INSTANCE = new ClientboundPackSettingsRemotePackCatalogSerializer_v2272();
+    private static final int MAX_CONTENT_ID_LENGTH = 256;
+    private static final int MAX_NAME_LENGTH = 256;
+    private static final int MAX_DESCRIPTION_LENGTH = 1024;
+    private static final int MAX_OPTIONS = 20;
     private static final List<String> TYPES = Arrays.asList("label", "slider", "toggle", "dropdown", "multiselect");
 
     @Override
@@ -24,9 +29,9 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
         helper.writeArray(buffer, packet.getPacks(), (buf, h, pack) -> {
             h.writeUuid(buf, pack.getPackId());
             h.writeString(buf, pack.getPackVersion());
-            h.writeString(buf, pack.getContentId());
-            h.writeString(buf, pack.getName());
-            h.writeString(buf, pack.getDescription());
+            writePackString(buf, h, pack.getContentId(), MAX_CONTENT_ID_LENGTH);
+            writePackString(buf, h, pack.getName(), MAX_NAME_LENGTH);
+            writePackString(buf, h, pack.getDescription(), MAX_DESCRIPTION_LENGTH);
             buf.writeBoolean(pack.isMarketplaceItem());
             buf.writeBoolean(pack.isPlatformLocked());
             buf.writeBoolean(pack.isAddon());
@@ -50,9 +55,9 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
         helper.readList(buffer, packet.getPacks(), (buf, h) -> {
             UUID id = h.readUuid(buf);
             String version = h.readString(buf);
-            String contentId = h.readStringMaxLen(buf, 256);
-            String name = h.readStringMaxLen(buf, 256);
-            String description = h.readStringMaxLen(buf, 1024);
+            String contentId = readPackString(buf, h, MAX_CONTENT_ID_LENGTH);
+            String name = readPackString(buf, h, MAX_NAME_LENGTH);
+            String description = readPackString(buf, h, MAX_DESCRIPTION_LENGTH);
             boolean marketplace = buf.readBoolean();
             boolean locked = buf.readBoolean();
             boolean addon = buf.readBoolean();
@@ -62,6 +67,18 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
             return new RemotePackSettingsPack(id, version, contentId, name, description, marketplace,
                     locked, addon, settings, values, keys);
         });
+    }
+
+    private static String readPackString(ByteBuf buf, BedrockCodecHelper helper, int maxLength) {
+        int configured = helper.getEncodingSettings().maxStringLength();
+        return helper.readStringMaxLen(buf, configured > 0 ? Math.min(configured, maxLength) : maxLength);
+    }
+
+    private static void writePackString(ByteBuf buf, BedrockCodecHelper helper, String value, int maxLength) {
+        if (ByteBufUtil.utf8Bytes(value) > maxLength) {
+            throw new IllegalArgumentException("Pack string exceeds " + maxLength + " bytes");
+        }
+        helper.writeString(buf, value);
     }
 
     private Localization readLocalization(ByteBuf buf, BedrockCodecHelper helper) {
@@ -109,7 +126,7 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
             h.writeString(buf, "dropdown");
             h.writeString(buf, value.getName());
             h.writeString(buf, value.getText());
-            h.writeArray(buf, value.getOptions(), this::writeOption);
+            writeOptions(buf, h, value.getOptions());
             h.writeString(buf, value.getDefaultValue());
         } else if (setting instanceof MultiSelect) {
             MultiSelect value = (MultiSelect) setting;
@@ -117,7 +134,10 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
             h.writeString(buf, "multiselect");
             h.writeString(buf, value.getName());
             h.writeString(buf, value.getText());
-            h.writeArray(buf, value.getOptions(), this::writeOption);
+            writeOptions(buf, h, value.getOptions());
+            if (value.getDefaults().size() > MAX_OPTIONS) {
+                throw new IllegalArgumentException("Too many default selections");
+            }
             h.writeArray(buf, value.getDefaults(), h::writeString);
             h.writeOptionalNull(buf, value.getSelectionText(), h::writeString);
         } else {
@@ -158,7 +178,7 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
                 return new MultiSelect(h.readString(buf),
                         h.readString(buf),
                         readOptions(buf, h),
-                        h.readList(buf, (b, helper) -> helper.readString(b), 20),
+                        h.readList(buf, (b, helper) -> helper.readString(b), MAX_OPTIONS),
                         h.readOptional(buf, null, h::readString));
             }
             default: {
@@ -167,12 +187,23 @@ public class ClientboundPackSettingsRemotePackCatalogSerializer_v2272 implements
         }
     }
 
-    private void writeOption(ByteBuf buf, BedrockCodecHelper helper, Option option) {
-        helper.writeString(buf, option.getName());
-        helper.writeString(buf, option.getText());
+    private static void checkOptionCount(int count) {
+        if (count < 2 || count > MAX_OPTIONS) {
+            throw new IllegalArgumentException("Invalid pack setting option count " + count);
+        }
+    }
+
+    private void writeOptions(ByteBuf buf, BedrockCodecHelper helper, List<Option> options) {
+        checkOptionCount(options.size());
+        helper.writeArray(buf, options, (b, h, option) -> {
+            h.writeString(b, option.getName());
+            h.writeString(b, option.getText());
+        });
     }
 
     private List<Option> readOptions(ByteBuf buf, BedrockCodecHelper helper) {
-        return helper.readList(buf, (b, h) -> new Option(h.readString(b), h.readString(b)), 20);
+        List<Option> options = helper.readList(buf, (b, h) -> new Option(h.readString(b), h.readString(b)), MAX_OPTIONS);
+        checkOptionCount(options.size());
+        return options;
     }
 }
