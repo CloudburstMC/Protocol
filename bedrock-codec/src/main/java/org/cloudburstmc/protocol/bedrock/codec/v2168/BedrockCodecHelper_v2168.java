@@ -612,7 +612,7 @@ public class BedrockCodecHelper_v2168 extends BedrockCodecHelper_v975 {
                 );
             case CRAFT_RECIPE:
                 return new CraftRecipeAction(
-                        VarInts.readUnsignedInt(byteBuf), byteBuf.readByte()
+                        VarInts.readUnsignedInt(byteBuf), byteBuf.readUnsignedByte()
                 );
             case CRAFT_RECIPE_AUTO:
                 int recipeNetworkId = VarInts.readUnsignedInt(byteBuf);
@@ -622,7 +622,7 @@ public class BedrockCodecHelper_v2168 extends BedrockCodecHelper_v975 {
                 return new AutoCraftRecipeAction(recipeNetworkId, numberOfRequestedCrafts, ingredients, numberOfRequestedCrafts);
             case CRAFT_CREATIVE:
                 return new CraftCreativeAction(
-                        VarInts.readUnsignedInt(byteBuf), byteBuf.readByte()
+                        VarInts.readUnsignedInt(byteBuf), byteBuf.readUnsignedByte()
                 );
             case CRAFT_RECIPE_OPTIONAL:
                 return new CraftRecipeOptionalAction(
@@ -630,7 +630,7 @@ public class BedrockCodecHelper_v2168 extends BedrockCodecHelper_v975 {
                 );
             case CRAFT_REPAIR_AND_DISENCHANT:
                 return new CraftGrindstoneAction(
-                        byteBuf.readIntLE(), byteBuf.readByte(), VarInts.readInt(byteBuf) // int
+                        byteBuf.readIntLE(), byteBuf.readUnsignedByte(), VarInts.readInt(byteBuf) // int
                 );
             case CRAFT_LOOM:
                 return new CraftLoomAction(
