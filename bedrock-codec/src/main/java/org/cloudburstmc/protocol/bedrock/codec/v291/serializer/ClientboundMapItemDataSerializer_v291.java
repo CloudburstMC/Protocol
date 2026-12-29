@@ -14,6 +14,7 @@ import org.cloudburstmc.protocol.common.util.Preconditions;
 import org.cloudburstmc.protocol.common.util.VarInts;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -61,6 +62,12 @@ public class ClientboundMapItemDataSerializer_v291 implements BedrockPacketSeria
         }
 
         if ((type & FLAG_DECORATION_UPDATE) != 0) {
+            if (trackedObjects == null) {
+                trackedObjects = Collections.emptyList();
+            }
+            if (decorations == null) {
+                decorations = Collections.emptyList();
+            }
             VarInts.writeUnsignedInt(buffer, trackedObjects.size());
             for (MapTrackedObject object : trackedObjects) {
                 switch (object.getType()) {
