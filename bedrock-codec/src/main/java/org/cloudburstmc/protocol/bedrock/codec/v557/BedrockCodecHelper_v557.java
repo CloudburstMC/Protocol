@@ -75,9 +75,14 @@ public class BedrockCodecHelper_v557 extends BedrockCodecHelper_v554 {
     protected void writeRequestActionData(ByteBuf byteBuf, ItemStackRequestAction action) {
         super.writeRequestActionData(byteBuf, action);
         if (action.getType() == ItemStackRequestActionType.CRAFT_RECIPE_AUTO) {
-            List<ItemDescriptorWithCount> ingredients = ((AutoCraftRecipeAction) action).getIngredients();
-            byteBuf.writeByte(ingredients.size());
-            writeArray(byteBuf, ingredients, this::writeIngredient);
+            writeAutoCraftIngredients(byteBuf, ((AutoCraftRecipeAction) action).getIngredients());
         }
+    }
+
+    protected void writeAutoCraftIngredients(ByteBuf buffer, List<ItemDescriptorWithCount> ingredients) {
+        if (ingredients.size() > 255) {
+            throw new IllegalArgumentException("Ingredient count exceeds one byte");
+        }
+        writeArray(buffer, ingredients, ByteBuf::writeByte, this::writeIngredient);
     }
 }

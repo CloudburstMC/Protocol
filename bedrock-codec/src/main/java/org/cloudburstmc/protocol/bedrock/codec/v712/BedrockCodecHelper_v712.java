@@ -62,9 +62,7 @@ public class BedrockCodecHelper_v712 extends BedrockCodecHelper_v575 {
             VarInts.writeUnsignedInt(byteBuf, ((AutoCraftRecipeAction) action).getRecipeNetworkId());
             byteBuf.writeByte(((AutoCraftRecipeAction) action).getNumberOfRequestedCrafts()); // since v712
             byteBuf.writeByte(((AutoCraftRecipeAction) action).getTimesCrafted());
-            List<ItemDescriptorWithCount> ingredients = ((AutoCraftRecipeAction) action).getIngredients();
-            byteBuf.writeByte(ingredients.size());
-            writeArray(byteBuf, ingredients, this::writeIngredient);
+            writeAutoCraftIngredients(byteBuf, ((AutoCraftRecipeAction) action).getIngredients());
         } else if (action.getType().equals(ItemStackRequestActionType.CRAFT_LOOM)) {
             this.writeString(byteBuf, ((CraftLoomAction) action).getPatternId());
             byteBuf.writeByte(((CraftLoomAction) action).getTimesCrafted());
