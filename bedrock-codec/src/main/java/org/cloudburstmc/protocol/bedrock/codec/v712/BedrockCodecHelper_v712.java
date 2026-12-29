@@ -55,7 +55,7 @@ public class BedrockCodecHelper_v712 extends BedrockCodecHelper_v575 {
             VarInts.writeUnsignedInt(byteBuf, ((CraftCreativeAction) action).getCreativeItemNetworkId());
             byteBuf.writeByte(((CraftCreativeAction) action).getNumberOfRequestedCrafts());
         } else if (action.getType().equals(ItemStackRequestActionType.CRAFT_REPAIR_AND_DISENCHANT)) {
-            VarInts.writeUnsignedInt(byteBuf, ((CraftGrindstoneAction) action).getRecipeNetworkId());
+            VarInts.writeInt(byteBuf, ((CraftGrindstoneAction) action).getRecipeNetworkId());
             byteBuf.writeByte(((CraftGrindstoneAction) action).getNumberOfRequestedCrafts());
             VarInts.writeInt(byteBuf, ((CraftGrindstoneAction) action).getRepairCost());
         } else if (action.getType().equals(ItemStackRequestActionType.CRAFT_RECIPE_AUTO)) {
@@ -80,7 +80,7 @@ public class BedrockCodecHelper_v712 extends BedrockCodecHelper_v575 {
         } else if (type.equals(ItemStackRequestActionType.CRAFT_CREATIVE)) {
             return new CraftCreativeAction(VarInts.readUnsignedInt(byteBuf), byteBuf.readByte());
         } else if (type.equals(ItemStackRequestActionType.CRAFT_REPAIR_AND_DISENCHANT)) {
-            return new CraftGrindstoneAction(VarInts.readUnsignedInt(byteBuf), byteBuf.readByte(), VarInts.readInt(byteBuf));
+            return new CraftGrindstoneAction(VarInts.readInt(byteBuf), byteBuf.readByte(), VarInts.readInt(byteBuf));
         } else if (type.equals(ItemStackRequestActionType.CRAFT_RECIPE_AUTO)) {
             int recipeNetworkId = VarInts.readUnsignedInt(byteBuf);
             int numberOfRequestedCrafts = byteBuf.readUnsignedByte(); // since v712

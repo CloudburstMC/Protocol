@@ -4,6 +4,7 @@ import lombok.Value;
 
 @Value
 public class CraftGrindstoneAction implements ItemStackRequestAction {
+    // Despite the field name, this can be a stack ID or a negative previous request ID.
     int recipeNetworkId;
     /**
      * @since v712
