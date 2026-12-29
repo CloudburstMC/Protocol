@@ -55,7 +55,7 @@ public class ClientboundMapItemDataSerializer_v354 implements BedrockPacketSeria
         }
 
         if ((type & FLAG_ALL) != 0) {
-            buffer.writeByte(packet.getScale());
+            buffer.writeByte(packet.getScale() == null ? 0 : packet.getScale());
         }
 
         if ((type & FLAG_DECORATION_UPDATE) != 0) {
