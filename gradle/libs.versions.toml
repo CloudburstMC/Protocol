@@ -1,7 +1,7 @@
 [versions]
 checkerframework = "3.37.0"
-netty = "4.1.101.Final"
-jackson = "2.18.0"
+netty = "4.1.136.Final"
+jackson = "2.18.11"
 adventure = "4.26.1"
 junit = "5.9.2"
 
