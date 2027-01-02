@@ -11,6 +11,9 @@ dependencies {
     // Tests
     testImplementation(libs.jackson.databind)
     testImplementation(libs.junit)
+    constraints {
+      implementation("com.fasterxml.jackson.core:jackson-core:2.18.11")
+    }
 }
 
 tasks.jar {

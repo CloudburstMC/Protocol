@@ -5,6 +5,7 @@ dependencies {
     implementation(libs.zstd)
 
     testImplementation(libs.junit)
+    implementation(platform("io.netty:netty-bom:4.1.136.Final"))
 }
 
 tasks.jar {
